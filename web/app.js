@@ -24,6 +24,13 @@ const fmtDate = (iso) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso || '';
 };
+// "2026-12-14T23:30:00Z" → "15/12/2026" (the day here, not in UTC)
+const dayOf = (iso) => {
+  const d = new Date(iso || '');
+  if (isNaN(d)) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return fmtDate(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);
+};
 const addDays = (iso, n) => {
   const d = new Date(iso + 'T00:00:00');
   d.setDate(d.getDate() + n);
@@ -210,7 +217,7 @@ function renderJsas() {
         const idx = state.jsaIds.indexOf(j.id);
         return `<label class="pick ${idx >= 0 ? 'on' : ''}">
           <input type="checkbox" data-jsa="${esc(j.id)}" ${idx >= 0 ? 'checked' : ''}>
-          <div><div class="t">${esc(j.title)}</div><div class="s">${esc(j.heading)} · ${(j.steps || []).length} steps</div></div>
+          <div><div class="t">${esc(j.title)}</div><div class="s">${esc(j.heading)} · ${(j.steps || []).length} steps${j.uploadedAt ? ` · <span class="up">uploaded ${dayOf(j.uploadedAt)}</span>` : ''}</div></div>
           <div class="jsa-end">${idx >= 0 ? `<span class="order">${idx + 1}</span>` : ''}<button type="button" class="del" data-del-jsa="${esc(j.id)}" title="Remove this JSA">×</button></div></label>`;
       })
       .join('') || '<div class="pick"><span></span><span class="hint">No JSA matches.</span></div>';

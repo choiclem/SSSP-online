@@ -163,6 +163,7 @@ export async function importJsa(file, { replace = false } = {}) {
     throw new Error(/zip|central directory/i.test(e.message) ? 'This file is not a Word .docx document.' : e.message);
   });
   if (!jsa.id) jsa.id = jsaSlug(jsa.title) || 'jsa';
+  jsa.uploadedAt = new Date().toISOString(); // shown in the JSA list
   const existing = check(await sb.from('jsas').select('id,deleted_at').eq('id', jsa.id).maybeSingle(), 'read the JSAs');
   if (existing && !existing.deleted_at && !replace) {
     const e = new Error(`A JSA called "${jsa.title}" already exists.`);
