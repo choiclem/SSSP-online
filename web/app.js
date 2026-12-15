@@ -39,6 +39,14 @@ window.addEventListener('beforeunload', (e) => {
   e.preventDefault();
   e.returnValue = '';
 });
+// Coming back with the browser's Back button can show the old page as it was
+// (back/forward cache): load it again so it starts a new SSSP too.
+// (Leaving was already agreed to, so don't ask again.)
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  dirty = false;
+  location.reload();
+});
 // PM box: free text, "Clem Choi / Jane Smith". Same split as the server.
 const splitNames = (text) =>
   String(text || '')
