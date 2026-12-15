@@ -203,3 +203,17 @@ drop policy if exists "jsa files: add" on storage.objects;
 create policy "jsa files: add" on storage.objects for insert to authenticated with check (bucket_id = 'jsa-files');
 drop policy if exists "jsa files: replace" on storage.objects;
 create policy "jsa files: replace" on storage.objects for update to authenticated using (bucket_id = 'jsa-files');
+
+-- =========================================================================
+-- Create PDF count: how many times each person clicked Create PDF.
+-- Shown on the Admin page (Users → PDFs).
+-- =========================================================================
+alter table public.profiles add column if not exists pdf_count integer not null default 0;
+
+-- The app calls this on Create PDF: adds one to the person who is logged in.
+create or replace function public.count_pdf() returns void
+language sql security definer set search_path = '' as $$
+  update public.profiles set pdf_count = pdf_count + 1 where id = auth.uid();
+$$;
+revoke execute on function public.count_pdf from public, anon;
+grant execute on function public.count_pdf to authenticated;

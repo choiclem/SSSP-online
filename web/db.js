@@ -311,8 +311,19 @@ export async function changePassword(current, next) {
 }
 
 // ---------- admin ----------
+// Create PDF count: one more for the person logged in. Never stops the PDF:
+// a failure here is only noted in the console.
+export async function countPdf() {
+  const { error } = await sb.rpc('count_pdf');
+  if (error) console.warn('PDF count not saved:', error.message);
+}
+
 export async function listUsers() {
-  const rows = check(await sb.from('profiles').select('id,email,role,created_at,last_login,reset_requested_at'), 'see the users');
+  const cols = 'id,email,role,created_at,last_login,reset_requested_at';
+  let res = await sb.from('profiles').select(cols + ',pdf_count');
+  // before supabase/pdf-count.sql is run there is no pdf_count yet
+  if (res.error && /pdf_count/.test(res.error.message)) res = await sb.from('profiles').select(cols);
+  const rows = check(res, 'see the users');
   return rows.sort((a, b) => (a.role === b.role ? a.email.localeCompare(b.email) : a.role === 'admin' ? -1 : 1));
 }
 export async function setUserPassword(id, password) {

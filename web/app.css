@@ -268,3 +268,6 @@ table.grid { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .sheet-ft .note { font-size: 12px; color: var(--ink-3); }
 .sheet-ft input.jm-filter { width: 200px; flex: none; padding: 5px 8px; font-size: 12.5px; }
 .sheet-ft .btn, .sheet-ft .note { white-space: nowrap; }
+/* Admin: PDFs column */
+.utable .num { text-align: right; white-space: nowrap; }
+#pdf-total { font-weight: 400; margin-left: 4px; }

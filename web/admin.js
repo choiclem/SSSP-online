@@ -28,7 +28,7 @@ function row(u, { request } = {}) {
   const info = request
     ? `<td><b>${email}</b></td><td class="req">asked ${esc(when(u.reset_requested_at))}</td>`
     : `<td><b>${email}</b>${self ? ' <span class="hint">(you)</span>' : ''}${u.reset_requested_at ? ' <span class="req">· reset asked</span>' : ''}</td>
-       <td><span class="role ${u.role}">${u.role === 'admin' ? 'Admin' : 'User'}</span></td><td>${esc(when(u.created_at))}</td><td>${esc(when(u.last_login))}</td>`;
+       <td><span class="role ${u.role}">${u.role === 'admin' ? 'Admin' : 'User'}</span></td><td>${esc(when(u.created_at))}</td><td>${esc(when(u.last_login))}</td><td class="num">${u.pdf_count == null ? '-' : u.pdf_count}</td>`;
   return `<tr data-row="${id}">${info}<td><div class="acts">${acts}</div></td></tr>`;
 }
 
@@ -38,6 +38,10 @@ function render() {
   $('#req-count').textContent = reqs.length ? `(${reqs.length})` : '';
   $('#req-rows').innerHTML = reqs.map((u) => row(u, { request: true })).join('');
   $('#user-count').textContent = `(${users.length})`;
+  const counted = users.some((u) => u.pdf_count != null);
+  $('#pdf-total').textContent = counted
+    ? `· ${users.reduce((n, u) => n + (u.pdf_count || 0), 0)} PDFs created in total`
+    : '· PDF count not set up yet: run supabase/pdf-count.sql in Supabase';
   $('#user-rows').innerHTML = users.map((u) => row(u)).join('');
 }
 

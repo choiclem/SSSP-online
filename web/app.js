@@ -1142,6 +1142,7 @@ $('#btn-create').addEventListener('click', async (e) => {
     const title = document.title;
     document.title = fdoc.title = name; // the suggested file name
     flash(`In the print window choose "Save as PDF" as the printer, then Save (${name}.pdf).`, '', 8000);
+    db.countPdf();
     frame.contentWindow.focus();
     frame.contentWindow.print();
     document.title = title;

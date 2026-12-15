@@ -11,7 +11,7 @@ Site Specific Safety Plan을 웹 화면에서 작성하고, 브라우저 인쇄(
 - **로그인**: 이메일 + 비밀번호(6자 이상). **Sign up**으로 바로 가입, 새로 가입한 사람은 일반 사용자
   - **Forgot password?**: 이메일을 넣으면 관리자 페이지에 재설정 요청이 뜨고, 관리자가 새 비밀번호를 정해서 알려줌
   - 로그인 후 왼쪽 위 **Change password**로 직접 변경
-- **관리자 페이지** (관리자만, 왼쪽 위 **Admin**): 비밀번호 재설정 요청, 사용자 목록, 비밀번호 설정, 관리자/일반 전환, 삭제, 사용자 추가
+- **관리자 페이지** (관리자만, 왼쪽 위 **Admin**): 비밀번호 재설정 요청, 사용자 목록, 비밀번호 설정, 관리자/일반 전환, 삭제, 사용자 추가, 사람별 **PDFs** 횟수 (Create PDF를 누른 횟수. 이미 만든 Supabase에는 `supabase/pdf-count.sql`을 한 번 실행)
 - 왼쪽: 입력 메뉴 (Project → Prepared by → Technicians → JSA → Commitment → Emergency)
 - 오른쪽: 실제 페이지 미리보기. 바뀐 페이지만 다시 그리고 주황 테두리로 잠깐 표시
 - **페이지에서 바로 수정**: 글자 위에 마우스를 올리면 주황 박스, 클릭하면 그 자리에서 수정 (Enter 저장, Esc 취소, 여러 줄은 Ctrl+Enter). Yes/No·체크박스·Daily/Weekly/Monthly는 클릭하면 바로 바뀜
