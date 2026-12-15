@@ -234,6 +234,11 @@ a.btn { text-decoration: none; color: inherit; display: inline-block; }
 /* Manage windows: a table edited like a spreadsheet */
 .list-tools { display: flex; align-items: center; gap: 8px; margin-bottom: -4px; }
 .list-tools .btn { margin-left: auto; }
+/* JSA: "+ Add JSA", the drop hint and Manage on one line */
+#jsa-drop { flex-wrap: nowrap; }
+#jsa-drop .btn { flex: none; }
+#jsa-drop .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#btn-jsa-manage { margin-left: auto; }
 #sign-modal { z-index: 60; } /* above the Manage windows */
 .sheet.wide { width: min(1200px, 100%); max-height: calc(100vh - 32px); }
 .grid-wrap { margin: 0 16px; overflow: auto; min-height: 120px; flex: 1; border: 1px solid var(--line); border-radius: 6px; }
