@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSSP Generator</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <header class="brand">
+      <div class="brand-mark">SSSP</div>
+      <div>
+        <div class="brand-title">SSSP Generator</div>
+        <div class="brand-sub">Site Specific Safety Plan</div>
+      </div>
+      <button class="btn small" type="button" id="btn-reset" title="Clear the form and start a new SSSP">+ New</button>
+    </header>
+    <div class="account">
+      <span class="me" id="me"></span>
+      <a class="link" href="admin.html" id="admin-link" hidden>Admin</a>
+      <button class="link" type="button" id="btn-password">Change password</button>
+      <button class="link" type="button" id="btn-logout">Log out</button>
+    </div>
+
+    <div class="side-scroll">
+      <details open data-goto="cover">
+        <summary><span class="step">1</span>Project</summary>
+        <div class="fields">
+          <div class="quote-drop" id="quote-drop">
+            <button class="btn" type="button" id="btn-quote">Attach quotation PDF</button>
+            <span class="hint" id="quote-hint">or drop the PDF here · fills client, project, workplace and scope</span>
+          </div>
+          <label>Client / Main Contractor
+            <input data-path="project.client" placeholder="e.g. Main Contractor Ltd"></label>
+          <label>Project
+            <input data-path="project.title" placeholder="PRO-0000000 ∙ 1 Example Street - Site Office Sprinklers"></label>
+          <div class="row">
+            <label>Workplace / Area
+              <input data-path="project.area" placeholder="e.g. Level 12"></label>
+            <label class="w-date">Date
+              <input type="date" data-path="project.date"></label>
+          </div>
+          <label>Scope heading
+            <input data-path="project.scopeHeading"></label>
+          <label>Scope of works <span class="hint">one item per line · ends with <b>:</b> = heading · starts with <b>-</b> = sub-item</span>
+            <textarea data-path="project.scope" data-kind="lines" rows="8" id="scope-text"></textarea></label>
+        </div>
+      </details>
+
+      <details open data-goto="approval">
+        <summary><span class="step">2</span>Prepared by</summary>
+        <div class="fields">
+          <label>Project Manager(s) <span class="hint">two PMs: separate with /</span>
+            <input data-path="pm.names" id="pm-names" placeholder="e.g. Clem Choi / Jane Smith" autocomplete="off"></label>
+          <div class="chips" id="pm-chips"></div>
+          <label>PM phone <span class="hint">blank = saved number</span>
+            <input data-path="pm.phone" id="pm-phone"></label>
+          <div id="pm-sigs"></div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" data-path="sign.approval"> Sign the SSSP Approval page</label>
+            <label class="check"><input type="checkbox" data-path="sign.commitment"> Sign the Commitment Notice</label>
+          </div>
+          <label>Contractor Representative <span class="hint">optional</span>
+            <input data-path="contractorRep" placeholder="Name (they sign on paper)"></label>
+        </div>
+      </details>
+
+      <details open data-goto="training">
+        <summary><span class="step">3</span>Technicians <span class="count" id="tech-count"></span></summary>
+        <div class="fields">
+          <div class="pick-list" id="tech-list"></div>
+          <details class="add-tech">
+            <summary>+ Add technician</summary>
+            <form id="tech-form" class="fields">
+              <label>Full name <input name="name" required placeholder="Alex (Min-jun) Lee"></label>
+              <label>Name for signing <input name="signName" placeholder="Min-jun (Alex) Lee"></label>
+              <div class="row">
+                <label>Site Safe licence no. <input name="siteSafeLicence"></label>
+                <label class="w-date">Site Safe expiry <input type="date" name="siteSafeExpiry"></label>
+              </div>
+              <label class="w-date">MEWP expiry <span class="hint">blank if none</span><input type="date" name="mewpExpiry"></label>
+              <div class="nt-sig">
+                <span class="nt-sig-label">Signature</span>
+                <div class="nt-sig-row">
+                  <button class="btn small" type="button" id="nt-draw">Draw signature</button>
+                  <img id="nt-sig-preview" alt="" hidden>
+                </div>
+                <label>or a signature image <span class="hint">PNG or JPG</span><input type="file" name="signature" accept="image/png,image/jpeg"></label>
+              </div>
+              <button class="btn" type="submit">Save technician</button>
+            </form>
+          </details>
+          <div class="checks">
+            <label class="check"><input type="checkbox" data-path="sign.jsa"> Put signatures and date on the JSAs</label>
+          </div>
+          <label class="w-date">JSA sign date <span class="hint" id="jsa-date-hint">same as the SSSP date</span>
+            <input type="date" data-path="jsaSignDate"></label>
+          <button type="button" class="link" id="jsa-date-reset" hidden>Use the SSSP date again</button>
+        </div>
+      </details>
+
+      <details open data-goto="jsa">
+        <summary><span class="step">4</span>JSA <span class="count" id="jsa-count"></span></summary>
+        <div class="fields">
+          <div class="quote-drop" id="jsa-drop">
+            <button class="btn small" type="button" id="btn-jsa-add">+ Add JSA (Word .docx)</button>
+            <span class="hint">or drop JSA files here</span>
+          </div>
+          <input type="search" id="jsa-filter" placeholder="Filter JSAs…">
+          <div class="pick-list" id="jsa-list"></div>
+          <p class="hint">Attached in the order you tick them. × removes a JSA from the list.</p>
+        </div>
+      </details>
+
+      <details data-goto="commitment">
+        <summary><span class="step">5</span>Commitment Notice</summary>
+        <div class="fields">
+          <div class="row">
+            <label>On-site supervisor <input data-path="commitment.supervisor.name" class="pm-ph"></label>
+            <label>Phone <input data-path="commitment.supervisor.phone" class="pm-ph-phone"></label>
+          </div>
+          <div class="yn-list">
+            <div class="yn"><span>Notifiable works on this project</span><input type="checkbox" data-path="commitment.notifiable"></div>
+            <div class="yn"><span>WorkSafe NZ has been advised</span><input type="checkbox" data-path="commitment.worksafeAdvised"></div>
+            <div class="yn"><span>Hazard Register will be maintained</span><input type="checkbox" data-path="commitment.hazardRegisterMaintained"></div>
+            <div class="yn"><span>Hazardous substances with our works</span><input type="checkbox" data-path="commitment.hazSubstances"></div>
+            <div class="yn"><span>Hazard Register attached</span><input type="checkbox" data-path="commitment.hazRegisterAttached"></div>
+            <div class="yn"><span>First Aider on site</span><input type="checkbox" data-path="commitment.firstAiderOnSite"></div>
+          </div>
+          <div class="sub">Safety communication</div>
+          <div class="checks inline">
+            <label class="check"><input type="checkbox" data-path="commitment.comms.toolbox"> Toolbox Talks</label>
+            <label class="check"><input type="checkbox" data-path="commitment.comms.prestart"> Pre-start Meetings</label>
+            <label class="check"><input type="checkbox" data-path="commitment.comms.noticeBoard"> Notice Board</label>
+            <label class="check"><input type="checkbox" data-path="commitment.comms.coordination"> Co-ordination Meetings</label>
+            <label class="check"><input type="checkbox" data-path="commitment.comms.other"> Other</label>
+          </div>
+          <div class="row">
+            <label>Other (specify) <input data-path="commitment.otherText"></label>
+            <label>Frequency
+              <select data-path="commitment.frequency">
+                <option value="">Not specified</option><option>Daily</option><option>Weekly</option><option>Monthly</option>
+              </select></label>
+          </div>
+          <label>First Aid Kit location <input data-path="commitment.firstAidKit"></label>
+          <div class="row">
+            <label>First Aid Responder <input data-path="commitment.responder.name" class="pm-ph"></label>
+            <label>Phone <input data-path="commitment.responder.phone" class="pm-ph-phone"></label>
+          </div>
+          <label>Notifiable works to be undertaken <span class="hint">WorkSafe page</span>
+            <textarea data-path="notifiableWorksText" rows="2"></textarea></label>
+        </div>
+      </details>
+
+      <details data-goto="erp">
+        <summary><span class="step">6</span>Emergency Response Plan</summary>
+        <div class="fields">
+          <label>Type of emergency <textarea data-path="erp.typeOfEmergency" rows="3"></textarea></label>
+          <label>Rescue method <span class="hint">blank = standard text with the PM's name</span>
+            <textarea data-path="erp.rescueMethod" rows="4" id="rescue"></textarea></label>
+          <label>Equipment required <input data-path="erp.equipment"></label>
+        </div>
+      </details>
+    </div>
+
+    <footer class="actions">
+      <div class="msg" id="msg"></div>
+      <div class="btns">
+        <button class="btn primary" id="btn-create">Create PDF</button>
+      </div>
+    </footer>
+  </aside>
+
+  <main class="preview">
+    <div class="preview-bar">
+      <span class="live-dot" id="live-dot"></span>
+      <span id="preview-status">Loading…</span>
+      <span class="spacer"></span>
+      <button class="link" id="zoom-out" title="Zoom out">−</button>
+      <span id="zoom-label">Fit</span>
+      <button class="link" id="zoom-in" title="Zoom in">+</button>
+      <button class="link" id="zoom-fit" title="Fit to width">Fit</button>
+    </div>
+    <div id="viewer" class="viewer"><iframe id="frame" src="frame.html" title="SSSP preview"></iframe></div>
+  </main>
+</div>
+<div id="sign-modal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sign-title">
+    <div class="sheet-hd"><b id="sign-title">Sign</b><span id="sign-sub"></span></div>
+    <label class="sign-name"><span id="sign-name-label">Name</span><input id="sign-name" autocomplete="off" maxlength="80" placeholder="First and last name"></label>
+    <div class="pad-wrap"><span class="pad-ph">Sign here</span><span class="pad-x">×</span><canvas id="sign-pad"></canvas></div>
+    <div class="sign-err" id="sign-err" role="alert"></div>
+    <div class="sheet-ft">
+      <button class="link" id="sign-upload" type="button">Upload an image instead</button>
+      <span class="grow"></span>
+      <button class="btn" id="sign-clear" type="button">Clear</button>
+      <button class="btn" id="sign-cancel" type="button">Cancel</button>
+      <button class="btn primary" id="sign-save" type="button">Save signature</button>
+    </div>
+  </div>
+</div>
+<div id="pw-modal" class="modal" hidden>
+  <form class="sheet" id="pw-form" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+    <div class="sheet-hd"><b id="pw-title">Change password</b><span>At least 6 characters</span></div>
+    <label class="sign-name">Current password <input type="password" name="current" autocomplete="current-password"></label>
+    <label class="sign-name">New password <input type="password" name="password" autocomplete="new-password"></label>
+    <div class="sign-err" id="pw-err" role="alert"></div>
+    <div class="sheet-ft"><span class="grow"></span>
+      <button class="btn" type="button" id="pw-cancel">Cancel</button>
+      <button class="btn primary" type="submit">Save password</button>
+    </div>
+  </form>
+</div>
+<input type="file" id="sig-file" accept="image/png,image/jpeg" hidden>
+<input type="file" id="quote-file" accept="application/pdf,.pdf" hidden>
+<input type="file" id="jsa-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

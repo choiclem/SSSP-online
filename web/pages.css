@@ -1,0 +1,38 @@
+/* The page frame: A4 pages on a grey desk on screen, one page per sheet in print. */
+:root { --orange: #f58220; }
+html, body { background: #e9ebee; }
+#pages { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 0 40px; }
+.pg { position: relative; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .22); overflow: hidden; flex: none; }
+.pg.portrait { width: 595.28pt; height: 841.89pt; page: portrait; }
+.pg.landscape { width: 841.89pt; height: 595.28pt; page: landscape; }
+.pg-body { position: absolute; overflow: hidden; display: flow-root; }
+#measure { position: absolute; left: -20000px; top: 0; visibility: hidden; }
+
+/* click-to-edit (screen only) */
+@media screen {
+  [data-ed] { cursor: pointer; border-radius: 2px; }
+  [data-ed]:hover { background: rgba(245, 130, 32, .13); box-shadow: 0 0 0 1.5px rgba(245, 130, 32, .75); }
+  [data-ed].empty { background: rgba(245, 130, 32, .07); }
+  .pg.changed { animation: changed 1.6s ease-out; }
+  @keyframes changed { 0%, 30% { box-shadow: 0 0 0 3px var(--orange), 0 1px 4px rgba(0,0,0,.22); } 100% { box-shadow: 0 0 0 3px transparent, 0 1px 4px rgba(0,0,0,.22); } }
+  /* the small editor opened on a clicked value */
+  .pdf-editor { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 4px; padding: 7px; background: #fff; border: 1px solid var(--orange);
+    border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.2); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
+  .pdf-editor input, .pdf-editor textarea, .pdf-editor select { width: 100%; box-sizing: border-box; font: inherit; padding: 5px 7px; border: 1px solid #d0d7de; border-radius: 5px; }
+  .pdf-editor :focus { outline: 2px solid rgba(245, 130, 32, .45); outline-offset: 0; border-color: var(--orange); }
+  .pdf-editor textarea { resize: vertical; }
+  .pe-label { font-size: 11px; font-weight: 600; color: #57606a; }
+  .pe-hint { font-size: 10.5px; color: #8c959f; }
+  .pe-note { font-size: 10.5px; color: #b45309; margin-top: 2px; }
+}
+
+@page { margin: 0; }
+@page portrait { size: A4 portrait; margin: 0; }
+@page landscape { size: A4 landscape; margin: 0; }
+@media print {
+  html, body { background: none; }
+  #pages { display: block; padding: 0; zoom: 1 !important; }
+  .pg { box-shadow: none; break-after: page; }
+  .pg:last-child { break-after: auto; }
+  #measure, .pdf-editor { display: none !important; }
+}

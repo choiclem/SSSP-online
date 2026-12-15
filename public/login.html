@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · SSSP Generator</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="auth-page">
+<main class="auth-card">
+  <header class="brand">
+    <div class="brand-mark">SSSP</div>
+    <div>
+      <div class="brand-title">SSSP Generator</div>
+      <div class="brand-sub">Site Specific Safety Plan</div>
+    </div>
+  </header>
+
+  <div class="auth-tabs" role="tablist">
+    <button type="button" class="auth-tab on" data-mode="login" role="tab">Log in</button>
+    <button type="button" class="auth-tab" data-mode="signup" role="tab">Sign up</button>
+  </div>
+
+  <form id="auth-form" class="auth-body" novalidate>
+    <p class="auth-lead" id="auth-lead">Log in with your ID and password.</p>
+    <label>ID <input name="id" id="auth-id" autocomplete="username" placeholder="e.g. your email" required></label>
+    <label id="pw-row">Password <input name="password" id="auth-pw" type="password" autocomplete="current-password" required></label>
+    <div class="auth-msg" id="auth-msg" role="alert"></div>
+    <button class="btn primary" id="auth-submit" type="submit">Log in</button>
+    <button type="button" class="link" id="auth-forgot">Forgot password?</button>
+  </form>
+</main>
+<script src="login.js"></script>
+</body>
+</html>

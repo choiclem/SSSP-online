@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · SSSP Generator</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="admin-page">
+<header class="admin-top">
+  <div class="brand-mark">SSSP</div>
+  <div>
+    <div class="brand-title">Admin</div>
+    <div class="brand-sub" id="me"></div>
+  </div>
+  <span class="grow"></span>
+  <a class="btn small" href="./">Back to SSSP Generator</a>
+  <button class="link" type="button" id="btn-logout">Log out</button>
+</header>
+
+<main class="admin-main">
+  <div class="admin-msg" id="msg" role="status"></div>
+
+  <section class="admin-card" id="req-card" hidden>
+    <h2>Password reset requests <span class="count" id="req-count"></span></h2>
+    <p class="hint">Set a new password and tell the person what it is. They can change it after logging in.</p>
+    <table class="utable"><tbody id="req-rows"></tbody></table>
+  </section>
+
+  <section class="admin-card">
+    <h2>Users <span class="count" id="user-count"></span></h2>
+    <table class="utable">
+      <thead><tr><th>Email</th><th>Role</th><th>Signed up</th><th>Last login</th><th></th></tr></thead>
+      <tbody id="user-rows"></tbody>
+    </table>
+  </section>
+
+  <section class="admin-card">
+    <h2>Add a user</h2>
+    <form class="add-user" id="add-form">
+      <label>Email <input name="id" type="email" placeholder="name@company.co.nz" autocomplete="off"></label>
+      <label>Password <input name="password" autocomplete="new-password" placeholder="6+ characters"></label>
+      <label>Role <select name="role"><option value="user">User</option><option value="admin">Admin</option></select></label>
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+  </section>
+</main>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+node_modules/
+.env
+.env.*
+# local data: technicians, signatures, accounts (these live in Supabase)
+data/users.json
+data/sessions.json
+data/technicians/
+data/managers/
+data/signatures/
+data/jsa/
+# generated from data/ for the one-time copy into Supabase (has personal data)
+supabase/seed-data.sql
+# company settings with a personal phone number, and the H&S policy page
+# (it carries signatures): both are in Supabase for the online version
+data/settings.json
+data/assets/hs-policy.png
+web/assets/hs-policy.png
+# local tools
+.claude/
