@@ -708,7 +708,10 @@ async function importQuote(file) {
     updateMessages();
     schedulePreview(0);
     const got = [q.client && 'client', q.project && 'project', q.area && 'workplace', q.attention && 'contractor rep', q.scope && `scope (${q.scope.length} lines)`].filter(Boolean);
-    flash([`From the quotation: ${got.join(', ') || 'nothing found'}. Check and edit as needed.`, ...q.warnings], q.warnings.length ? 'warn' : '', 7000);
+    const rep = q.attention
+      ? `Contractor Representative: ${q.attention} (Attention on the quotation). Change it to the site manager if that is someone else.`
+      : 'No Attention name on the quotation: enter the Contractor Representative (usually the site manager).';
+    flash([`From the quotation: ${got.join(', ') || 'nothing found'}. Check and edit as needed.`, rep, ...q.warnings], q.warnings.length || !q.attention ? 'warn' : '', 9000);
   } catch (err) {
     flash(err.message, 'bad', 6000);
   } finally {
@@ -748,6 +751,7 @@ function problems() {
   const out = [];
   if (!state.project.title.trim()) out.push(['bad', 'Enter the project name.']);
   if (!state.project.client.trim()) out.push(['warn', 'Client / Main Contractor is empty.']);
+  if (!state.contractorRep.trim()) out.push(['warn', 'Enter the Contractor Representative (usually the site manager).']);
   if (!state.technicianIds.length) out.push(['warn', 'No technician selected.']);
   if (!state.jsaIds.length) out.push(['warn', 'No JSA selected.']);
   const people = pmPeople();
