@@ -12,8 +12,9 @@ export function today() {
 export function defaultState(settings, managers) {
   const d = settings.defaults || {};
   return {
-    project: { client: '', title: '', area: '', date: today(), scopeHeading: d.scopeHeading || '', scope: [d.scopeFirstLine || ''] },
-    pm: { names: managers[0] ? managers[0].name : '', phone: '' },
+    // a new SSSP starts with the PM and scope empty (the boxes show examples)
+    project: { client: '', title: '', area: '', date: today(), scopeHeading: '', scope: [] },
+    pm: { names: '', phone: '' },
     contractorRep: '',
     sign: { approval: true, commitment: true, jsa: true },
     jsaSignDate: '',

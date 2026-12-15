@@ -56,7 +56,7 @@ export async function loadData() {
     sb.from('settings').select('data').eq('id', 1).maybeSingle(),
     sb.from('managers').select('id,data,signature').is('deleted_at', null),
     sb.from('technicians').select('id,data,signature').is('deleted_at', null),
-    sb.from('jsas').select('id,data').is('deleted_at', null),
+    sb.from('jsas').select('id,data,source_file').is('deleted_at', null),
   ]);
   const s = check(settings, 'read the settings');
   if (!s) throw new Error('The settings are missing in Supabase (run supabase/seed-data.sql).');
@@ -66,7 +66,7 @@ export async function loadData() {
     managers: check(managers, 'read the PMs').map(person).sort(byName),
     technicians: check(technicians, 'read the technicians').map(person).sort(byName),
     jsas: check(jsas, 'read the JSAs')
-      .map((r) => ({ ...r.data, id: r.id }))
+      .map((r) => ({ ...r.data, id: r.id, sourceFile: r.source_file || '' }))
       .sort(byName),
   };
   out.defaults = defaultState(out.settings, out.managers);
@@ -141,6 +141,53 @@ export async function addTechnician(input, signatureBlob) {
   const id = await freeId('technicians', name, 'technician');
   check(await sb.from('technicians').insert({ id, data, signature }), 'add technicians');
   return { id };
+}
+
+// The technician fields the Manage window edits, tidied.
+function cleanTech(d = {}) {
+  const s = (v) => String(v == null ? '' : v).trim();
+  const ss = d.siteSafe || {};
+  const mw = d.mewp || {};
+  return {
+    name: s(d.name),
+    signName: s(d.signName) || s(d.name),
+    phone: s(d.phone),
+    siteSafe: { held: !!ss.held, licenceNumber: s(ss.licenceNumber), expiry: s(ss.expiry) },
+    mewp: { held: !!mw.held, expiry: s(mw.expiry) },
+  };
+}
+
+// Adds (id = null) or changes a technician from the Manage window. Other
+// fields already saved for them are kept. Returns the id.
+export async function saveTechnician(id, fields, signatureBlob) {
+  const clean = cleanTech(fields);
+  if (!clean.name) throw new Error('Every technician needs a name.');
+  for (const d of [clean.siteSafe.expiry, clean.mewp.expiry]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Dates must be YYYY-MM-DD.');
+  const signature = signatureBlob ? await imageData(signatureBlob) : null;
+  if (!id) {
+    const newId = await freeId('technicians', clean.name, 'technician');
+    check(await sb.from('technicians').insert({ id: newId, data: clean, signature }), 'add technicians');
+    return newId;
+  }
+  const row = check(await sb.from('technicians').select('data').eq('id', id).maybeSingle(), 'read the technicians');
+  if (!row) throw new Error(`${clean.name} was removed by someone else. Close the window and open it again.`);
+  const patch = { data: { ...row.data, ...clean } };
+  if (signature) patch.signature = signature;
+  check(await sb.from('technicians').update(patch).eq('id', id), 'change technicians');
+  return id;
+}
+
+// "Remove" hides the technician (signature and details are kept): an admin can
+// bring them back by clearing deleted_at in Supabase.
+export async function removeTechnician(id) {
+  check(await sb.from('technicians').update({ deleted_at: new Date().toISOString() }).eq('id', id), 'remove technicians');
+}
+
+// The original Word file of a JSA, as a Blob.
+export async function jsaWordFile(path) {
+  const { data, error } = await sb.storage.from('jsa-files').download(path);
+  if (error) throw new Error('The Word file could not be downloaded.');
+  return data;
 }
 
 // A PM typed in the PM box, saved the first time they sign.

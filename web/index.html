@@ -43,17 +43,19 @@
               <input type="date" data-path="project.date"></label>
           </div>
           <label>Scope heading
-            <input data-path="project.scopeHeading"></label>
+            <input data-path="project.scopeHeading" placeholder="e.g. Fire Sprinkler System:"></label>
           <label>Scope of works <span class="hint">one item per line · ends with <b>:</b> = heading · starts with <b>-</b> = sub-item</span>
-            <textarea data-path="project.scope" data-kind="lines" rows="8" id="scope-text"></textarea></label>
+            <textarea data-path="project.scope" data-kind="lines" rows="8" id="scope-text" placeholder="e.g.&#10;Automatic Fire Sprinkler System to NZS4541.&#10;Isolate sprinkler system on Level 12&#10;- Drain down"></textarea></label>
         </div>
       </details>
 
       <details open data-goto="approval">
         <summary><span class="step">2</span>Prepared by</summary>
         <div class="fields">
-          <label>Project Manager(s) <span class="hint">two PMs: separate with /</span>
-            <input data-path="pm.names" id="pm-names" placeholder="e.g. Clem Choi / Jane Smith" autocomplete="off"></label>
+          <div class="pm-field">
+            <span class="field-label">Project Manager(s)</span>
+            <div class="pm-rows" id="pm-rows"></div>
+          </div>
           <div class="chips" id="pm-chips"></div>
           <label>PM phone <span class="hint">blank = saved number</span>
             <input data-path="pm.phone" id="pm-phone"></label>
@@ -70,6 +72,7 @@
       <details open data-goto="training">
         <summary><span class="step">3</span>Technicians <span class="count" id="tech-count"></span></summary>
         <div class="fields">
+          <div class="list-tools"><span class="hint">Tick who works on this job</span><button class="btn small" type="button" id="btn-tech-manage">Manage</button></div>
           <div class="pick-list" id="tech-list"></div>
           <details class="add-tech">
             <summary>+ Add technician</summary>
@@ -107,6 +110,7 @@
           <div class="quote-drop" id="jsa-drop">
             <button class="btn small" type="button" id="btn-jsa-add">+ Add JSA (Word .docx)</button>
             <span class="hint">or drop JSA files here</span>
+            <button class="btn small manage" type="button" id="btn-jsa-manage">Manage</button>
           </div>
           <input type="search" id="jsa-filter" placeholder="Filter JSAs…">
           <div class="pick-list" id="jsa-list"></div>
@@ -213,7 +217,37 @@
     </div>
   </form>
 </div>
+<div id="tech-manage" class="modal" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="tm-title">
+    <div class="sheet-hd"><b id="tm-title">Technicians</b><span>Edit like a spreadsheet. Nothing is saved until you click Save changes.</span></div>
+    <div class="grid-wrap" id="tm-grid"></div>
+    <div class="sign-err" role="alert"></div>
+    <div class="sheet-ft">
+      <button class="btn small" type="button" id="tm-add">+ Add row</button>
+      <span class="note"></span>
+      <span class="grow"></span>
+      <button class="btn" type="button" data-cancel>Cancel</button>
+      <button class="btn primary" type="button" id="tm-save" data-save>Save changes</button>
+    </div>
+  </div>
+</div>
+<div id="jsa-manage" class="modal" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="jm-title">
+    <div class="sheet-hd"><b id="jm-title">JSAs</b><span>Edit names, headings and tasks, or remove JSAs. Saved when you click Save changes (added Word files are saved straight away).</span></div>
+    <div class="grid-wrap" id="jm-grid"></div>
+    <div class="sign-err" role="alert"></div>
+    <div class="sheet-ft">
+      <button class="btn small" type="button" id="jm-add">+ Add JSA (Word .docx)</button>
+      <input type="search" id="jm-filter" class="jm-filter" placeholder="Filter…" aria-label="Filter JSAs">
+      <span class="note"></span>
+      <span class="grow"></span>
+      <button class="btn" type="button" data-cancel>Cancel</button>
+      <button class="btn primary" type="button" id="jm-save" data-save>Save changes</button>
+    </div>
+  </div>
+</div>
 <input type="file" id="sig-file" accept="image/png,image/jpeg" hidden>
+<input type="file" id="tm-sig-file" accept="image/png,image/jpeg" hidden>
 <input type="file" id="quote-file" accept="application/pdf,.pdf" hidden>
 <input type="file" id="jsa-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
 <script src="vendor/jszip.min.js"></script>

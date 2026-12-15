@@ -4,6 +4,7 @@
 import * as db from './db.js';
 import { buildContext, buildSections, fillContents } from './render/context.js';
 import { layoutDocument } from './pages.js';
+import { initManage } from './manage.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -71,6 +72,7 @@ let dataVersion = 0;
 async function loadData() {
   data = await db.loadData();
   dataVersion++;
+  document.dispatchEvent(new Event('sssp:data')); // the Manage windows pick up new items
 }
 // ---------- form binding ----------
 function readInput(el) {
@@ -120,6 +122,7 @@ function bindInputs() {
 }
 function fillInputs() {
   for (const el of $$('[data-path]')) writeInput(el, getPath(state, el.dataset.path));
+  renderPmRows();
   showJsaDate();
 }
 
@@ -153,15 +156,68 @@ function renderPm() {
   $('#rescue').placeholder = tpl.replace(/\{pm\}/g, people.map((p) => p.name).join(' / ') || 'the Project Manager');
 }
 
-$('#pm-chips').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-add-pm]');
-  if (!b) return;
-  state.pm.names = [...splitNames(state.pm.names), b.dataset.addPm].join(' / ');
-  $('#pm-names').value = state.pm.names;
+// One box per PM; "+ Add" puts another box below. The names are kept
+// together as "A / B", which is what the document prints.
+function renderPmRows(extraBlank = false) {
+  const names = splitNames(state.pm.names);
+  if (!names.length || extraBlank) names.push('');
+  $('#pm-rows').innerHTML = names
+    .map(
+      (n, i) => `<div class="pm-row"><input class="pm-name" value="${esc(n)}" placeholder="${i ? 'Another PM' : 'Name'}" autocomplete="off" aria-label="Project Manager ${i + 1}">${
+        i === 0
+          ? '<button type="button" class="btn small" data-pm-add title="Add another PM">+ Add</button>'
+          : `<button type="button" class="btn small" data-pm-del title="Remove this PM">×</button>`
+      }</div>`
+    )
+    .join('');
+}
+const pmNamesFromRows = () =>
+  $$('#pm-rows .pm-name')
+    .map((el) => el.value.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(' / ');
+function pmChanged() {
   save();
   renderPm();
   updateMessages();
   schedulePreview();
+}
+$('#pm-rows').addEventListener('input', () => {
+  state.pm.names = pmNamesFromRows();
+  pmChanged();
+});
+$('#pm-rows').addEventListener('click', (e) => {
+  if (e.target.closest('[data-pm-add]')) {
+    // an empty box is already there: just go to it
+    const empty = $$('#pm-rows .pm-name').find((el) => !el.value.trim());
+    if (empty) return empty.focus();
+    renderPmRows(true);
+    $$('#pm-rows .pm-name').pop().focus();
+    return;
+  }
+  const del = e.target.closest('[data-pm-del]');
+  if (!del) return;
+  del.closest('.pm-row').remove();
+  state.pm.names = pmNamesFromRows();
+  renderPmRows();
+  pmChanged();
+});
+// Clicking a PM name in the document goes to the PM boxes.
+function focusPmBox() {
+  const box = $('#pm-rows').closest('details');
+  box.open = true;
+  const inputs = $$('#pm-rows .pm-name');
+  const target = inputs.find((el) => !el.value.trim()) || inputs[0];
+  target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  target.focus({ preventScroll: true });
+}
+
+$('#pm-chips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-add-pm]');
+  if (!b) return;
+  state.pm.names = [...splitNames(state.pm.names), b.dataset.addPm].join(' / ');
+  renderPmRows();
+  pmChanged();
 });
 
 // ---------- technicians ----------
@@ -495,11 +551,11 @@ function signPm(name) {
       // the name was corrected in the window: correct it in the PM box too
       if (name && !sameName(newName, name)) {
         state.pm.names = splitNames(state.pm.names).map((n) => (sameName(n, name) ? newName : n)).join(' / ');
-        $('#pm-names').value = state.pm.names;
+        renderPmRows();
         save();
       } else if (!name) {
         state.pm.names = [...splitNames(state.pm.names), newName].join(' / ');
-        $('#pm-names').value = state.pm.names;
+        renderPmRows();
         save();
       }
       await signatureSaved(`Signature saved for ${newName}.`);
@@ -928,6 +984,7 @@ function setField(path, value) {
   const input = fieldInput(path);
   if (input) writeInput(input, value);
   if (path === 'jsaSignDate' || path === 'project.date') showJsaDate(true);
+  if (path === 'pm.names') renderPmRows();
   if (path.startsWith('pm.')) renderPm();
   if (path === 'project.date') renderTechs();
   updateMessages();
@@ -939,6 +996,7 @@ function openEditor(hot) {
   const spec = hot.dataset.ed;
   const sign = /^@sign\/(pm|technicians)\/(.+)$/.exec(spec);
   if (sign) return sign[1] === 'pm' ? signPm(splitNames(state.pm.names)[+sign[2]] || '') : signTech(sign[2]);
+  if (spec === 'pm.names') return focusPmBox();
   const it = parseItem(spec);
   if (it) return editItem(hot, it);
   const eq = spec.indexOf('=');
@@ -1081,6 +1139,26 @@ $('#btn-reset').addEventListener('click', () => {
 
 $('#jsa-filter').addEventListener('input', renderJsas);
 
+
+// ---------- Manage windows (technicians, JSAs) ----------
+initManage({
+  db,
+  esc,
+  fmtDate,
+  dayOf,
+  flash,
+  openSignPad,
+  data: () => data,
+  state: () => state,
+  async refresh() {
+    await loadData();
+    renderPm();
+    renderTechs();
+    renderJsas();
+    updateMessages();
+    schedulePreview(0);
+  },
+});
 
 // ---------- start ----------
 (async function init() {

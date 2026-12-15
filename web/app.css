@@ -224,3 +224,41 @@ a.btn { text-decoration: none; color: inherit; display: inline-block; }
 .viewer iframe { flex: 1; width: 100%; height: 100%; border: 0; display: block; background: #e9ebee; }
 .loading-note { padding: 24px; color: var(--ink-2); }
 .pick .s .up { white-space: nowrap; } /* "uploaded 14/12/2026" stays on one line */
+/* PM boxes: one per PM, "+ Add" for another */
+.pm-field { display: flex; flex-direction: column; gap: 4px; }
+.field-label { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+.pm-rows { display: flex; flex-direction: column; gap: 6px; }
+.pm-row { display: flex; gap: 6px; align-items: center; }
+.pm-row .btn { flex: none; min-width: 58px; }
+/* Manage windows: a table edited like a spreadsheet */
+.list-tools { display: flex; align-items: center; gap: 8px; margin-bottom: -4px; }
+.list-tools .btn, .quote-drop .manage { margin-left: auto; }
+#sign-modal { z-index: 60; } /* above the Manage windows */
+.sheet.wide { width: min(1200px, 100%); max-height: calc(100vh - 32px); }
+.grid-wrap { margin: 0 16px; overflow: auto; min-height: 120px; flex: 1; border: 1px solid var(--line); border-radius: 6px; }
+table.grid { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.grid th { position: sticky; top: 0; z-index: 1; background: #f6f7f9; text-align: left; font-weight: 600; color: var(--ink-2); padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.grid td { border-bottom: 1px solid var(--line); border-right: 1px solid #f0f1f3; padding: 0; vertical-align: middle; }
+.grid td:last-child { border-right: 0; }
+.grid td input:not([type=checkbox]) { border: 0; border-radius: 0; padding: 7px 8px; font-size: 12.5px; background: transparent; min-width: 110px; }
+.grid td input[type=date] { min-width: 128px; }
+.grid td.wide input { min-width: 240px; }
+.grid td input:focus { outline: 2px solid var(--orange); outline-offset: -2px; background: #fff; }
+.grid td input.bad { color: var(--red); font-weight: 600; }
+.grid td.c { text-align: center; padding: 0 8px; white-space: nowrap; }
+.grid td.ro { padding: 7px 8px; color: var(--ink-2); white-space: nowrap; }
+.grid tr.changed td { background: #fff7ec; }
+.grid tr.new td { background: #eefaf1; }
+.grid tr.removed td { background: #fdf0f0; }
+.grid tr.removed input { text-decoration: line-through; color: var(--ink-3); }
+.grid .sig { height: 26px; max-width: 90px; object-fit: contain; display: block; }
+.grid .sig-btn { border: 0; background: none; padding: 2px; cursor: pointer; border-radius: 4px; display: inline-block; vertical-align: middle; }
+.grid .sig-btn:hover { box-shadow: 0 0 0 1.5px var(--orange); }
+.grid .tag { font-size: 10.5px; color: var(--green); font-weight: 600; margin-left: 4px; }
+.grid .x { border: 0; background: none; color: var(--ink-3); font-size: 15px; cursor: pointer; padding: 4px 6px; }
+.grid .x:hover { color: #c0392b; }
+.grid tr.removed .x { font-size: 12px; color: var(--orange-d); font-weight: 600; }
+.grid-wrap .empty { margin: 16px; color: var(--ink-3); }
+.sheet-ft .note { font-size: 12px; color: var(--ink-3); }
+.sheet-ft input.jm-filter { width: 200px; flex: none; padding: 5px 8px; font-size: 12.5px; }
+.sheet-ft .btn, .sheet-ft .note { white-space: nowrap; }
