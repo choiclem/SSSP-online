@@ -122,7 +122,7 @@ function bindInputs() {
 }
 function fillInputs() {
   for (const el of $$('[data-path]')) writeInput(el, getPath(state, el.dataset.path));
-  renderPmRows();
+  syncPmRows();
   showJsaDate();
 }
 
@@ -134,8 +134,7 @@ function renderPm() {
   const others = data.managers.filter((m) => !typed.has(m.id));
   $('#pm-chips').innerHTML = others.map((m) => `<button type="button" class="chip" data-add-pm="${esc(m.name)}">+ ${esc(m.name)}</button>`).join('');
   // one signature card per PM; signing saves the name and signature for next time
-  $('#pm-sigs').innerHTML = people
-    .map(({ name, saved: m }) => {
+  const card = ({ name, saved: m }) => {
       if (m && m.signature)
         return `<div class="sig-card"><img src="${sigUrl(m.signature)}" alt="signature"><div class="grow"><b>${esc(m.name)}</b><div class="hint">Saved signature</div></div>
           <button class="btn small" data-sign-pm="${esc(name)}">Sign again</button></div>`;
@@ -144,6 +143,16 @@ function renderPm() {
           <button class="btn small primary" data-sign-pm="${esc(name)}">Sign</button></div>`;
       return `<div class="sig-card"><div class="grow"><b>${esc(name)}</b><div class="hint">New PM. Sign once to save them for next time.</div></div>
         <button class="btn small primary" data-sign-pm="${esc(name)}">Sign</button></div>`;
+  };
+  const many = pmRows.length > 1;
+  $('#pm-sigs').innerHTML = pmRows
+    .map((row, i) => {
+      const names = splitNames(row);
+      if (names.length) return names.map((name) => card({ name, saved: data.managers.find((m) => sameName(m.name, name)) || null })).join('');
+      // an added box with no name yet
+      if (!many) return '';
+      return `<div class="sig-card"><div class="grow"><b>PM ${i + 1}</b><div class="hint">Type the name above, or click Sign and enter it there.</div></div>
+        <button class="btn small primary" data-sign-pm-row="${i}">Sign</button></div>`;
     })
     .join('');
   const first = people[0];
@@ -156,51 +165,61 @@ function renderPm() {
   $('#rescue').placeholder = tpl.replace(/\{pm\}/g, people.map((p) => p.name).join(' / ') || 'the Project Manager');
 }
 
-// One box per PM; "+ Add" puts another box below. The names are kept
-// together as "A / B", which is what the document prints.
-function renderPmRows(extraBlank = false) {
-  const names = splitNames(state.pm.names);
-  if (!names.length || extraBlank) names.push('');
-  $('#pm-rows').innerHTML = names
+// One box per PM: "+ Add" puts another box below, "Delete" takes one away.
+// pmRows is the boxes as shown (a blank added box included); state.pm.names
+// keeps the filled-in names as "A / B", which is what the document prints.
+let pmRows = [''];
+const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+// after state.pm.names was changed some other way
+function syncPmRows() {
+  pmRows = splitNames(state.pm.names);
+  if (!pmRows.length) pmRows = [''];
+  renderPmRows();
+}
+function renderPmRows() {
+  const many = pmRows.length > 1;
+  $('#pm-rows').classList.toggle('many', many);
+  $('#pm-rows').innerHTML = pmRows
     .map(
-      (n, i) => `<div class="pm-row"><input class="pm-name" value="${esc(n)}" placeholder="${i ? 'Another PM' : 'Name'}" autocomplete="off" aria-label="Project Manager ${i + 1}">${
-        i === 0
-          ? '<button type="button" class="btn small" data-pm-add title="Add another PM">+ Add</button>'
-          : `<button type="button" class="btn small" data-pm-del title="Remove this PM">×</button>`
-      }</div>`
+      (n, i) => `<div class="pm-row"><input class="pm-name" data-i="${i}" value="${esc(n)}" placeholder="${i ? 'Another PM' : 'Name'}" autocomplete="off" aria-label="Project Manager ${i + 1}">${
+        i === 0 ? '<button type="button" class="btn small" data-pm-add title="Add another PM">+ Add</button>' : '<span></span>'
+      }${many ? `<button type="button" class="btn small danger" data-pm-del="${i}" title="Take this PM off">Delete</button>` : ''}</div>`
     )
     .join('');
 }
-const pmNamesFromRows = () =>
-  $$('#pm-rows .pm-name')
-    .map((el) => el.value.replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .join(' / ');
 function pmChanged() {
   save();
   renderPm();
   updateMessages();
   schedulePreview();
 }
-$('#pm-rows').addEventListener('input', () => {
-  state.pm.names = pmNamesFromRows();
+function pmRowsChanged() {
+  state.pm.names = pmRows.map(cleanName).filter(Boolean).join(' / ');
   pmChanged();
+}
+$('#pm-rows').addEventListener('input', (e) => {
+  if (!e.target.matches('.pm-name')) return;
+  pmRows[+e.target.dataset.i] = e.target.value;
+  pmRowsChanged();
 });
 $('#pm-rows').addEventListener('click', (e) => {
   if (e.target.closest('[data-pm-add]')) {
     // an empty box is already there: just go to it
-    const empty = $$('#pm-rows .pm-name').find((el) => !el.value.trim());
-    if (empty) return empty.focus();
-    renderPmRows(true);
-    $$('#pm-rows .pm-name').pop().focus();
+    const empty = pmRows.findIndex((r) => !cleanName(r));
+    if (empty < 0) {
+      pmRows.push('');
+      renderPmRows();
+      renderPm(); // its signature card
+    }
+    $$('#pm-rows .pm-name')[empty < 0 ? pmRows.length - 1 : empty].focus();
     return;
   }
   const del = e.target.closest('[data-pm-del]');
   if (!del) return;
-  del.closest('.pm-row').remove();
-  state.pm.names = pmNamesFromRows();
+  pmRows.splice(+del.dataset.pmDel, 1);
+  if (!pmRows.length) pmRows = [''];
   renderPmRows();
-  pmChanged();
+  pmRowsChanged();
 });
 // Clicking a PM name in the document goes to the PM boxes.
 function focusPmBox() {
@@ -215,9 +234,11 @@ function focusPmBox() {
 $('#pm-chips').addEventListener('click', (e) => {
   const b = e.target.closest('[data-add-pm]');
   if (!b) return;
-  state.pm.names = [...splitNames(state.pm.names), b.dataset.addPm].join(' / ');
+  const empty = pmRows.findIndex((r) => !cleanName(r));
+  if (empty < 0) pmRows.push(b.dataset.addPm);
+  else pmRows[empty] = b.dataset.addPm;
   renderPmRows();
-  pmChanged();
+  pmRowsChanged();
 });
 
 // ---------- technicians ----------
@@ -360,12 +381,13 @@ function pickSignatureImage(kind, id) {
   $('#sig-file').click();
 }
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-upload], [data-sign-pm], [data-sign-tech]');
+  const el = e.target.closest('[data-upload], [data-sign-pm], [data-sign-pm-row], [data-sign-tech]');
   if (!el) return;
   // these sit inside the technician <label>: don't tick the row
   e.preventDefault();
   e.stopPropagation();
   if (el.dataset.signPm) return signPm(el.dataset.signPm);
+  if (el.dataset.signPmRow) return signPm('', +el.dataset.signPmRow);
   if (el.dataset.signTech) return signTech(el.dataset.signTech);
   const [kind, id] = el.dataset.upload.split(':');
   pickSignatureImage(kind, id);
@@ -538,7 +560,7 @@ document.addEventListener('keydown', (e) => {
 addEventListener('resize', () => !signModal.hidden && sizePad());
 
 // A PM from the PM box. A new name is saved as a PM with the signature.
-function signPm(name) {
+function signPm(name, row) {
   const saved = data.managers.find((m) => sameName(m.name, name));
   openSignPad({
     title: saved && saved.signature ? 'Sign again · Project Manager' : 'Sign · Project Manager',
@@ -551,11 +573,13 @@ function signPm(name) {
       // the name was corrected in the window: correct it in the PM box too
       if (name && !sameName(newName, name)) {
         state.pm.names = splitNames(state.pm.names).map((n) => (sameName(n, name) ? newName : n)).join(' / ');
-        renderPmRows();
+        syncPmRows();
         save();
       } else if (!name) {
-        state.pm.names = [...splitNames(state.pm.names), newName].join(' / ');
-        renderPmRows();
+        if (row != null && row < pmRows.length && !cleanName(pmRows[row])) pmRows[row] = newName;
+        else pmRows.push(newName);
+        state.pm.names = pmRows.map(cleanName).filter(Boolean).join(' / ');
+        syncPmRows();
         save();
       }
       await signatureSaved(`Signature saved for ${newName}.`);
@@ -984,7 +1008,7 @@ function setField(path, value) {
   const input = fieldInput(path);
   if (input) writeInput(input, value);
   if (path === 'jsaSignDate' || path === 'project.date') showJsaDate(true);
-  if (path === 'pm.names') renderPmRows();
+  if (path === 'pm.names') syncPmRows();
   if (path.startsWith('pm.')) renderPm();
   if (path === 'project.date') renderTechs();
   updateMessages();
