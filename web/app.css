@@ -79,8 +79,11 @@ input[type=file] { font-size: 12px; }
 .sig-missing { font-size: 11px; color: var(--red); }
 
 .sig-card { display: flex; align-items: center; gap: 10px; border: 1px dashed #d0d7de; border-radius: var(--radius); padding: 8px 10px; min-height: 52px; }
-.sig-card img { height: 36px; max-width: 160px; object-fit: contain; }
-.sig-card .grow { flex: 1; font-size: 12px; color: var(--ink-3); }
+.sig-card img { height: 36px; max-width: 120px; object-fit: contain; }
+.sig-card .grow { flex: 1; min-width: 0; font-size: 12px; color: var(--ink-3); }
+/* Sign and Upload one above the other, so the PM's name keeps its room */
+.sig-card .sig-btns { flex-direction: column; flex: none; }
+.sig-card .sig-btns .btn { width: 100%; }
 
 .add-tech { border: 1px solid var(--line); border-radius: var(--radius); }
 .add-tech > summary { padding: 8px 10px; font-weight: 500; color: var(--orange-d); font-size: 12.5px; }

@@ -135,15 +135,16 @@ function renderPm() {
   const others = data.managers.filter((m) => !typed.has(m.id));
   $('#pm-chips').innerHTML = others.map((m) => `<button type="button" class="chip" data-add-pm="${esc(m.name)}">+ ${esc(m.name)}</button>`).join('');
   // one signature card per PM; signing saves the name and signature for next time
+  const upload = (name) => `<button class="btn small" data-upload-pm="${esc(name)}" title="Upload a signature image (PNG or JPG)">Upload</button>`;
   const card = ({ name, saved: m }) => {
       if (m && m.signature)
         return `<div class="sig-card"><img src="${sigUrl(m.signature)}" alt="signature"><div class="grow"><b>${esc(m.name)}</b><div class="hint">Saved signature</div></div>
-          <button class="btn small" data-sign-pm="${esc(name)}">Sign again</button></div>`;
+          <span class="sig-btns"><button class="btn small" data-sign-pm="${esc(name)}">Sign again</button>${upload(name)}</span></div>`;
       if (m)
-        return `<div class="sig-card"><div class="grow"><b>${esc(m.name)}</b><div class="hint">No signature yet. Sign once and it is reused.</div></div>
-          <button class="btn small primary" data-sign-pm="${esc(name)}">Sign</button></div>`;
-      return `<div class="sig-card"><div class="grow"><b>${esc(name)}</b><div class="hint">New PM. Sign once to save them for next time.</div></div>
-        <button class="btn small primary" data-sign-pm="${esc(name)}">Sign</button></div>`;
+        return `<div class="sig-card"><div class="grow"><b>${esc(m.name)}</b><div class="hint">No signature yet. Sign or upload one and it is reused.</div></div>
+          <span class="sig-btns"><button class="btn small primary" data-sign-pm="${esc(name)}">Sign</button>${upload(name)}</span></div>`;
+      return `<div class="sig-card"><div class="grow"><b>${esc(name)}</b><div class="hint">New PM. Sign or upload once to save them for next time.</div></div>
+        <span class="sig-btns"><button class="btn small primary" data-sign-pm="${esc(name)}">Sign</button>${upload(name)}</span></div>`;
   };
   const many = pmRows.length > 1;
   $('#pm-sigs').innerHTML = pmRows
@@ -383,11 +384,12 @@ function pickSignatureImage(kind, id) {
   $('#sig-file').click();
 }
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-upload], [data-sign-pm], [data-sign-pm-row], [data-sign-tech]');
+  const el = e.target.closest('[data-upload], [data-upload-pm], [data-sign-pm], [data-sign-pm-row], [data-sign-tech]');
   if (!el) return;
   // these sit inside the technician <label>: don't tick the row
   e.preventDefault();
   e.stopPropagation();
+  if (el.dataset.uploadPm) return pickSignatureImage('pm', el.dataset.uploadPm);
   if (el.dataset.signPm) return signPm(el.dataset.signPm);
   if (el.dataset.signPmRow) return signPm('', +el.dataset.signPmRow);
   if (el.dataset.signTech) return signTech(el.dataset.signTech);
@@ -398,6 +400,8 @@ $('#sig-file').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file || !pendingUpload) return;
   try {
+    // a PM by name: a new name is saved as a PM, the same as signing
+    if (pendingUpload.kind === 'pm') return await savePmSignature(pendingUpload.id, null, pendingUpload.id, file);
     await db.saveSignature(pendingUpload.kind, pendingUpload.id, file);
     await signatureSaved('Signature saved.');
   } catch (err) {
@@ -507,7 +511,7 @@ function openSignPad(task) {
   $('#sign-sub').textContent = task.sub || '';
   $('#sign-name-label').textContent = task.nameLabel || 'Name';
   $('#sign-name').value = task.name || '';
-  $('#sign-upload').hidden = !task.upload;
+  $('#sign-upload').hidden = !task.upload && !task.uploadWithName;
   $('#sign-err').textContent = '';
   strokes = [];
   drawing = null;
@@ -521,12 +525,18 @@ function closeSignPad() {
   signTask = null;
   strokes = [];
 }
+const signErr = (t) => ($('#sign-err').textContent = t);
+const signName = () => $('#sign-name').value.replace(/\s+/g, ' ').trim();
 async function saveSignPad() {
-  const err = (t) => ($('#sign-err').textContent = t);
-  const name = $('#sign-name').value.replace(/\s+/g, ' ').trim();
-  if (!name) return err('Enter the name.');
+  const name = signName();
+  if (!name) return signErr('Enter the name.');
   const blob = await padBlob();
-  if (!blob) return err('Draw the signature in the box.');
+  if (!blob) return signErr('Draw the signature in the box.');
+  await runSignSave(name, blob);
+}
+// a drawn signature or a picked image file
+async function runSignSave(name, blob) {
+  const err = signErr;
   const btn = $('#sign-save');
   btn.disabled = true;
   try {
@@ -546,9 +556,26 @@ $('#sign-clear').addEventListener('click', () => {
 });
 $('#sign-cancel').addEventListener('click', closeSignPad);
 $('#sign-upload').addEventListener('click', () => {
-  const upload = signTask && signTask.upload;
+  const task = signTask;
+  if (task && task.uploadWithName) {
+    // the image is saved under the name in the window (as Save signature does)
+    if (!signName()) {
+      signErr('Enter the name first.');
+      return $('#sign-name').focus();
+    }
+    signErr('');
+    $('#sign-img').value = '';
+    return $('#sign-img').click();
+  }
   closeSignPad();
-  if (upload) upload();
+  if (task && task.upload) task.upload();
+});
+$('#sign-img').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file || !signTask) return;
+  const name = signName();
+  if (!name) return signErr('Enter the name first.');
+  await runSignSave(name, file);
 });
 $('#sign-name').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
@@ -568,25 +595,29 @@ function signPm(name, row) {
     title: saved && saved.signature ? 'Sign again · Project Manager' : 'Sign · Project Manager',
     sub: 'Saved with the name and put on every SSSP for this PM',
     name,
-    save: async (newName, blob) => {
-      const target = data.managers.find((m) => sameName(m.name, newName));
-      if (target) await db.saveSignature('managers', target.id, blob);
-      else await db.addManager({ name: newName, phone: pmPeople().length === 1 ? state.pm.phone || '' : '' }, blob);
-      // the name was corrected in the window: correct it in the PM box too
-      if (name && !sameName(newName, name)) {
-        state.pm.names = splitNames(state.pm.names).map((n) => (sameName(n, name) ? newName : n)).join(' / ');
-        syncPmRows();
-        save();
-      } else if (!name) {
-        if (row != null && row < pmRows.length && !cleanName(pmRows[row])) pmRows[row] = newName;
-        else pmRows.push(newName);
-        state.pm.names = pmRows.map(cleanName).filter(Boolean).join(' / ');
-        syncPmRows();
-        save();
-      }
-      await signatureSaved(`Signature saved for ${newName}.`);
-    },
+    uploadWithName: true,
+    save: (newName, blob) => savePmSignature(name, row, newName, blob),
   });
+}
+// A PM's signature, drawn or an image file. A new name is saved as a PM.
+// name = the name in the PM box (blank for an added box, row = that box)
+async function savePmSignature(name, row, newName, blob) {
+  const target = data.managers.find((m) => sameName(m.name, newName));
+  if (target) await db.saveSignature('managers', target.id, blob);
+  else await db.addManager({ name: newName, phone: pmPeople().length === 1 ? state.pm.phone || '' : '' }, blob);
+  // the name was corrected in the window: correct it in the PM box too
+  if (name && !sameName(newName, name)) {
+    state.pm.names = splitNames(state.pm.names).map((n) => (sameName(n, name) ? newName : n)).join(' / ');
+    syncPmRows();
+    save();
+  } else if (!name) {
+    if (row != null && row < pmRows.length && !cleanName(pmRows[row])) pmRows[row] = newName;
+    else pmRows.push(newName);
+    state.pm.names = pmRows.map(cleanName).filter(Boolean).join(' / ');
+    syncPmRows();
+    save();
+  }
+  await signatureSaved(`Signature saved for ${newName}.`);
 }
 
 // A saved technician: draw, or upload an image.

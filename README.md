@@ -17,7 +17,7 @@ Site Specific Safety Plan을 웹 화면에서 작성하고, 브라우저 인쇄(
 - **페이지에서 바로 수정**: 글자 위에 마우스를 올리면 주황 박스, 클릭하면 그 자리에서 수정 (Enter 저장, Esc 취소, 여러 줄은 Ctrl+Enter). Yes/No·체크박스·Daily/Weekly/Monthly는 클릭하면 바로 바뀜
   - JSA 내용과 Training Register의 테크니션 정보도 클릭해서 수정 가능. 이 값들은 Supabase에 저장되어 앞으로 만드는 모든 SSSP에 반영됨
   - 서명 자리를 클릭하면 서명 창이 열림
-- **서명**: PM 카드나 테크니션의 **Sign** → 마우스/펜/손가락으로 서명 → **Save signature**. 다음부터 자동으로 들어감. 이미지 업로드도 가능
+- **서명**: PM 카드나 테크니션의 **Sign** → 마우스/펜/손가락으로 서명 → **Save signature**. 다음부터 자동으로 들어감. 서명 이미지(PNG/JPG)는 **Upload** 버튼이나 서명 창의 **Upload an image instead**로 올려도 됨 (PM, 테크니션 모두)
 - **Attach quotation PDF**: 견적서 PDF를 고르거나 왼쪽 패널에 끌어다 놓으면 Client, Project, Workplace, Contractor Representative, Scope of works를 채움 (PDF는 브라우저에서만 읽고 어디에도 올리지 않음)
 - **Contractor Representative**: 비워 두면 안 됨. 보통 현장의 site manager 이름. 견적서를 붙이면 견적서의 Attention 이름이 먼저 들어가니, site manager가 다르면 바꿀 것
 - **Scope of works** 줄 규칙: 첫 줄이 제목 (`Fire Sprinkler System:`처럼 `:`로 끝나게), 한 줄 = 항목 하나, `:`로 끝나면 소제목, `- `로 시작하면 하위 항목. 견적서를 붙이면 견적서의 제목이 첫 줄로 들어감. 견적서의 표준 문구 줄(Automatic Fire Sprinkler System to NZS4541, As-Built drawings, Producer statements, Test & commission, 'As Near as Reasonably Practical' 문장, Certificate of Completion, 12 Months Warranty)은 빼고 들어감 (목록: `web/import/quote.js`의 STANDARD_LINES)
