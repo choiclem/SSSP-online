@@ -2,7 +2,7 @@
 // A4 pages in the preview frame, and prints them to PDF with the browser.
 // Data and logins are on Supabase (db.js). Every visit starts a new SSSP.
 import * as db from './db.js';
-import { buildContext, buildSections, fillContents } from './render/context.js';
+import { buildContext, buildSections, fillContents, rescueText } from './render/context.js';
 import { layoutDocument } from './pages.js';
 import { initManage } from './manage.js';
 import { TRADES, techTrade, jsaTrade, techFitsJsa } from './render/trade.js';
@@ -162,8 +162,7 @@ function renderPm() {
   for (const el of $$('.pm-ph')) el.placeholder = first ? first.name : '';
   const firstPhone = (first && first.saved && first.saved.phone) || (people.length === 1 ? state.pm.phone : '');
   for (const el of $$('.pm-ph-phone')) el.placeholder = firstPhone || '';
-  const tpl = (data.settings.defaults && data.settings.defaults.rescueMethod) || '';
-  $('#rescue').placeholder = tpl.replace(/\{pm\}/g, people.map((p) => p.name).join(' / ') || 'the Project Manager');
+  $('#rescue').placeholder = rescueText(data.settings, people.map((p) => p.name).join(' / '));
 }
 
 // One box per PM: "+ Add" puts another box below, "Delete" takes one away.

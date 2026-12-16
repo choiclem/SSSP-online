@@ -10,6 +10,13 @@ export function today() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+// The standard rescue text with the PM's name; with no PM yet it says "the Project Manager".
+export function rescueText(settings, pmName) {
+  const t = String((settings && settings.defaults && settings.defaults.rescueMethod) || '');
+  if (pmName) return t.replace(/\{pm\}/g, pmName);
+  return t.replace(/(^|[.!?]\s+)\{pm\}/g, '$1The Project Manager').replace(/\{pm\}/g, 'the Project Manager');
+}
+
 export function defaultState(settings, managers) {
   const d = settings.defaults || {};
   return {
@@ -92,7 +99,7 @@ export function buildContext(src, rawState) {
   const c = state.commitment;
   if (!c.supervisor.name) c.supervisor = { name: pm.first.name, phone: c.supervisor.phone || pm.first.phone };
   if (!c.responder.name) c.responder = { name: pm.first.name, phone: c.responder.phone || pm.first.phone };
-  if (!state.erp.rescueMethod) state.erp.rescueMethod = String(settings.defaults.rescueMethod || '').replace(/\{pm\}/g, pm.name);
+  if (!state.erp.rescueMethod) state.erp.rescueMethod = rescueText(settings, pm.name);
 
   const techs = state.technicianIds
     .map((id) => src.technician(id))
