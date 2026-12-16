@@ -8,6 +8,7 @@ import { defaultState } from './render/context.js';
 import { applyEdit } from './edit.js';
 import { parseJsaDocx, slugify as jsaSlug } from './import/jsa-docx.js';
 import { parseQuote } from './import/quote.js';
+import { TRADES, jsaTrade } from './render/trade.js';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sssp-login' },
@@ -128,6 +129,7 @@ export async function addTechnician(input, signatureBlob) {
   if (!name) throw new Error('Name is required');
   const data = {
     name,
+    trade: TRADES[input.trade] ? input.trade : 'sprinkler',
     signName: String(input.signName || '').trim() || name,
     phone: String(input.phone || '').trim(),
     siteSafe: {
@@ -150,6 +152,7 @@ function cleanTech(d = {}) {
   const mw = d.mewp || {};
   return {
     name: s(d.name),
+    trade: TRADES[d.trade] ? d.trade : 'sprinkler',
     signName: s(d.signName) || s(d.name),
     phone: s(d.phone),
     siteSafe: { held: !!ss.held, licenceNumber: s(ss.licenceNumber), expiry: s(ss.expiry) },
@@ -211,6 +214,7 @@ export async function importJsa(file, { replace = false } = {}) {
   });
   if (!jsa.id) jsa.id = jsaSlug(jsa.title) || 'jsa';
   jsa.uploadedAt = new Date().toISOString(); // shown in the JSA list
+  jsa.trade = jsaTrade(jsa); // "alarm" in the name → fire alarm, else sprinkler (changeable in Manage)
   const existing = check(await sb.from('jsas').select('id,deleted_at').eq('id', jsa.id).maybeSingle(), 'read the JSAs');
   if (existing && !existing.deleted_at && !replace) {
     const e = new Error(`A JSA called "${jsa.title}" already exists.`);

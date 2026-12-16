@@ -5,6 +5,7 @@ import * as db from './db.js';
 import { buildContext, buildSections, fillContents } from './render/context.js';
 import { layoutDocument } from './pages.js';
 import { initManage } from './manage.js';
+import { TRADES, techTrade, jsaTrade, techFitsJsa } from './render/trade.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -251,6 +252,8 @@ function expiryBadge(label, iso) {
   return `<span class="badge ${cls}">${label} exp ${fmtDate(iso)}</span>`;
 }
 
+const tradeTag = (trade) => `<span class="badge trade ${trade}">${TRADES[trade]}</span>`;
+
 function renderTechs() {
   const list = $('#tech-list');
   state.technicianIds = state.technicianIds.filter((id) => data.technicians.some((t) => t.id === id));
@@ -265,7 +268,7 @@ function renderTechs() {
           : `<span class="sig-btns"><button class="btn small" data-sign-tech="${esc(t.id)}">Sign</button><button class="btn small" data-upload="technicians:${esc(t.id)}" title="Upload a signature image">Upload</button></span>`;
         return `<label class="pick ${on ? 'on' : ''}">
           <input type="checkbox" data-tech="${esc(t.id)}" ${on ? 'checked' : ''}>
-          <div><div class="t">${esc(t.name)}</div><div class="badges">${ss}${mewp}</div></div>
+          <div><div class="t">${esc(t.name)}</div><div class="badges">${tradeTag(techTrade(t))}${ss}${mewp}</div></div>
           <div>${sig}</div></label>`;
       })
       .join('') || '<div class="pick"><span></span><span class="hint">No technicians yet. Add one below.</span></div>';
@@ -294,7 +297,7 @@ function renderJsas() {
         const idx = state.jsaIds.indexOf(j.id);
         return `<label class="pick ${idx >= 0 ? 'on' : ''}">
           <input type="checkbox" data-jsa="${esc(j.id)}" ${idx >= 0 ? 'checked' : ''}>
-          <div><div class="t">${esc(j.title)}</div><div class="s">${esc(j.heading)} · ${(j.steps || []).length} steps${j.uploadedAt ? ` · <span class="up">uploaded ${dayOf(j.uploadedAt)}</span>` : ''}</div></div>
+          <div><div class="t">${esc(j.title)} ${tradeTag(jsaTrade(j))}</div><div class="s">${esc(j.heading)} · ${(j.steps || []).length} steps${j.uploadedAt ? ` · <span class="up">uploaded ${dayOf(j.uploadedAt)}</span>` : ''}</div></div>
           <div class="jsa-end">${idx >= 0 ? `<span class="order">${idx + 1}</span>` : ''}<button type="button" class="del" data-del-jsa="${esc(j.id)}" title="Remove this JSA">×</button></div></label>`;
       })
       .join('') || '<div class="pick"><span></span><span class="hint">No JSA matches.</span></div>';
@@ -754,6 +757,13 @@ function problems() {
   if (!state.contractorRep.trim()) out.push(['warn', 'Enter the Contractor Representative (usually the site manager).']);
   if (!state.technicianIds.length) out.push(['warn', 'No technician selected.']);
   if (!state.jsaIds.length) out.push(['warn', 'No JSA selected.']);
+  // a JSA nobody of its trade will sign
+  const picked = state.technicianIds.map((id) => data.technicians.find((t) => t.id === id)).filter(Boolean);
+  if (picked.length)
+    for (const id of state.jsaIds) {
+      const j = data.jsas.find((x) => x.id === id);
+      if (j && !picked.some((t) => techFitsJsa(t, j))) out.push(['warn', `${j.title}: no ${TRADES[jsaTrade(j)].toLowerCase()} technician selected.`]);
+    }
   const people = pmPeople();
   if (!people.length) out.push(['warn', 'Enter the Project Manager.']);
   if (state.sign.approval || state.sign.commitment)

@@ -1,6 +1,7 @@
 // One JSA worksheet (landscape). Content comes from data/jsa/<id>.json; the
 // project, area, date and the technicians' names/signatures are filled per SSSP.
 import { esc, lines, cb, fmtDate, sigImg, ed, edText } from './helpers.js';
+import { techFitsJsa } from './trade.js';
 
 // Values from the JSA file are clickable in the preview: '@jsa/<id>/<field>'.
 // Edits are saved back to data/jsa/<id>.json.
@@ -22,7 +23,9 @@ function grid(items, labelHead, at) {
 }
 
 function renderJsa(ctx, jsa) {
-  const { state, techs } = ctx;
+  const { state } = ctx;
+  // sprinkler JSAs: sprinkler technicians; fire alarm JSAs: alarm technicians
+  const techs = ctx.techs.filter((t) => techFitsJsa(t, jsa));
   const p = state.project;
   const J = (field) => jsaPath(jsa, field);
   const signDate = state.sign.jsa ? fmtDate(state.jsaSignDate || p.date) : '';

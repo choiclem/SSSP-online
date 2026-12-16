@@ -3,6 +3,8 @@
 // from a Word file is the exception: it is saved straight away).
 //
 // app = { db, esc, fmtDate, dayOf, flash, openSignPad, data(), state(), refresh() }
+import { TRADES, techTrade, jsaTrade } from './render/trade.js';
+
 export function initManage(app) {
   techWindow(app);
   jsaWindow(app);
@@ -62,6 +64,7 @@ function shell(id, { changes, onOpen }) {
 // ---------- technicians ----------
 const TECH_COLS = [
   ['name', 'Name', 'text'],
+  ['trade', 'Trade', 'trade'],
   ['signName', 'Name as signed', 'text'],
   ['phone', 'Phone', 'text'],
   ['siteSafe.held', 'Site Safe', 'check'],
@@ -70,8 +73,13 @@ const TECH_COLS = [
   ['mewp.held', 'MEWP', 'check'],
   ['mewp.expiry', 'MEWP expiry', 'date'],
 ];
+const tradeSelect = (f, v, esc, off) =>
+  `<select data-f="${f}" ${off ? 'disabled' : ''} aria-label="Trade">${Object.entries(TRADES)
+    .map(([k, label]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(label)}</option>`)
+    .join('')}</select>`;
 const techFields = (t = {}) => ({
   name: t.name || '',
+  trade: techTrade(t),
   signName: t.signName && t.signName !== t.name ? t.signName : '',
   phone: t.phone || '',
   siteSafe: { held: !!(t.siteSafe && t.siteSafe.held), licenceNumber: (t.siteSafe && t.siteSafe.licenceNumber) || '', expiry: (t.siteSafe && t.siteSafe.expiry) || '' },
@@ -107,6 +115,7 @@ function techWindow(app) {
       .map(
         (r, i) => `<tr data-i="${i}" class="${rowClass(r)}">${TECH_COLS.map(([path, , kind]) => {
           const v = getPath(r.cur, path);
+          if (kind === 'trade') return `<td class="trade-cell">${tradeSelect(path, v, app.esc, r.removed)}</td>`;
           if (kind === 'check') return `<td class="c"><input type="checkbox" data-f="${path}" ${v ? 'checked' : ''} ${r.removed ? 'disabled' : ''} aria-label="${path}"></td>`;
           const bad = kind === 'date' && v && v < today ? 'bad' : '';
           const ph = path === 'signName' ? ` placeholder="${app.esc(r.cur.name)}"` : '';
@@ -241,10 +250,11 @@ const summary = (d) =>
 // ---------- JSAs ----------
 const JSA_COLS = [
   ['title', 'JSA name'],
+  ['trade', 'Trade'],
   ['heading', 'Heading'],
   ['task', 'Task'],
 ];
-const jsaFields = (j) => ({ title: j.title || '', heading: j.heading || '', task: j.task || '' });
+const jsaFields = (j) => ({ title: j.title || '', trade: jsaTrade(j), heading: j.heading || '', task: j.task || '' });
 
 function jsaWindow(app) {
   let rows = [];
@@ -280,7 +290,10 @@ function jsaWindow(app) {
     grid.innerHTML = `<table class="grid"><thead><tr>${JSA_COLS.map(([, h]) => `<th>${h}</th>`).join('')}<th>Steps</th><th>Uploaded</th><th>Word file</th><th></th></tr></thead><tbody>${shown
       .map(
         ([r, i]) => `<tr data-i="${i}" class="${r.removed ? 'removed' : changed(r) ? 'changed' : r.added ? 'new' : ''}">${JSA_COLS.map(
-          ([f]) => `<td class="${f === 'task' ? 'wide' : ''}"><input type="text" data-f="${f}" value="${app.esc(r.cur[f])}" ${r.removed ? 'disabled' : ''} autocomplete="off"></td>`
+          ([f]) =>
+            f === 'trade'
+              ? `<td class="trade-cell">${tradeSelect(f, r.cur[f], app.esc, r.removed)}</td>`
+              : `<td class="${f === 'task' ? 'wide' : ''}"><input type="text" data-f="${f}" value="${app.esc(r.cur[f])}" ${r.removed ? 'disabled' : ''} autocomplete="off"></td>`
         ).join('')}
         <td class="ro c">${r.steps}</td><td class="ro">${r.uploadedAt ? app.dayOf(r.uploadedAt) : ''}</td>
         <td class="c">${r.sourceFile ? `<button type="button" class="link" data-word="${i}" title="${app.esc(r.source || 'Download the Word file')}">Download</button>` : '<span class="hint" title="Added before Word files were kept online">-</span>'}</td>
@@ -334,7 +347,7 @@ function jsaWindow(app) {
   $('#jm-save').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     const todo = rows.filter(changed);
-    const unnamed = todo.find((r) => !r.removed && !r.cur.title.trim());
+    const unnamed = todo.find((r) => !r.removed && !String(r.cur.title).trim());
     if (unnamed) return w.error('Every JSA needs a name.');
     w.error('');
     btn.disabled = true;

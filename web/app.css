@@ -271,3 +271,10 @@ table.grid { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 /* Admin: PDFs column */
 .utable .num { text-align: right; white-space: nowrap; }
 #pdf-total { font-weight: 400; margin-left: 4px; }
+/* Trade tags: sprinkler / fire alarm / both */
+.badge.trade.sprinkler { background: #e8f1fb; color: #1f5f99; }
+.badge.trade.alarm { background: #fdecea; color: #b03a2e; }
+.badge.trade.both { background: #eef1f4; color: var(--ink-2); }
+.pick .t .badge.trade { margin-left: 4px; vertical-align: 1px; font-weight: 500; }
+.grid td.trade-cell select { border: 0; border-radius: 0; padding: 6px; background: transparent; font-size: 12.5px; min-width: 104px; }
+.grid td.trade-cell select:focus { outline: 2px solid var(--orange); outline-offset: -2px; }

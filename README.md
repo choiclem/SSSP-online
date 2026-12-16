@@ -24,6 +24,7 @@ Site Specific Safety Plan을 웹 화면에서 작성하고, 브라우저 인쇄(
 - **PM**: 처음엔 비어 있음. 저장된 PM은 **+ 이름** 버튼으로 넣고, 한 명 더는 **+ Add** (빼려면 **Delete**). 추가한 PM마다 서명 칸이 하나씩 생김. 저장된 PM과 이름이 같으면 전화번호와 서명이 자동으로 들어감
 - **Technicians → Manage**: 모든 테크니션을 표 하나에서 엑셀처럼 수정·추가(**+ Add row**)·제거(**×**). 서명도 표에서 바로. **Save changes**를 눌러야 저장, 만료된 날짜는 빨간색
 - **JSA 추가/삭제**: **+ Add JSA** 또는 Word(.docx) 파일을 끌어다 놓기 (원본 .docx도 Supabase에 보관). **×**는 목록에서 숨김 (Supabase의 `jsas.deleted_at`을 비우면 되살아남)
+- **Sprinkler / Fire alarm**: 테크니션과 JSA마다 Trade(Sprinkler, Fire alarm, Both)를 정함. 각 JSA에는 Trade가 맞는 테크니션만 들어감 (Both 테크니션은 모든 JSA, Both JSA에는 모든 테크니션). 기존 테크니션은 Sprinkler로 시작, JSA는 이름에 alarm이 있으면 Fire alarm. 두 Manage 창의 Trade 칸에서 바꿈
 - **JSA → Manage**: 전체 JSA를 표로 보고 이름·Heading·Task 수정, 추가, 제거, 원본 Word 내려받기 (온라인에서 올린 JSA만). 추가는 바로 저장, 나머지는 **Save changes**. 제거한 테크니션도 `technicians.deleted_at`을 비우면 되살아남
 - **Create PDF**: 인쇄 창에서 프린터를 **PDF로 저장(Save as PDF)** 으로 고르고 저장. 파일 이름은 `SSSP - <Project>`로 제안됨
 - 앱을 열 때마다 새 SSSP로 시작. 작업 중 새로 시작은 **+ New**

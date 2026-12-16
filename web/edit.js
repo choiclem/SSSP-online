@@ -8,6 +8,7 @@ export const RULES = {
     [/^(name|signName|phone|siteSafe\.licenceNumber)$/, 'text'],
     [/^(siteSafe|mewp)\.held$/, 'bool'],
     [/^(siteSafe|mewp)\.expiry$/, 'date'],
+    [/^trade$/, 'trade'],
   ],
   jsa: [
     [/^(title|worksheetTitle|heading|task|personTitle|completedBy|comments)$/, 'text'],
@@ -16,6 +17,7 @@ export const RULES = {
     [/^(permits|ppe)\.\d+\.value$/, 'yesno'],
     [/^steps\.\d+\.(step|hazards|controls|responsibility)$/, 'text'],
     [/^steps\.\d+\.significant$/, 'bool'],
+    [/^trade$/, 'trade'],
   ],
 };
 
@@ -24,6 +26,10 @@ export function coerce(kind, v) {
   if (kind === 'lines') return (Array.isArray(v) ? v : String(v || '').split('\n')).map((s) => String(s).trim()).filter(Boolean);
   if (kind === 'yesno') {
     if (!['yes', 'no', ''].includes(v)) throw new Error('Value must be yes, no or blank');
+    return v;
+  }
+  if (kind === 'trade') {
+    if (!['sprinkler', 'alarm', 'both'].includes(v)) throw new Error('Trade must be sprinkler, alarm or both');
     return v;
   }
   if (kind === 'date') {

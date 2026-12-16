@@ -2,6 +2,7 @@
 // the old Node server): it gets its data through `src`, never from files.
 import { SECTIONS, contents } from './sssp.js';
 import { renderJsa } from './jsa.js';
+import { techFitsJsa } from './trade.js';
 
 export function today() {
   const d = new Date();
@@ -138,7 +139,7 @@ export function buildSections(ctx) {
       kind: 'jsa',
       orientation: 'landscape',
       jsa,
-      estPages: 2 + (ctx.techs.length > 3 ? 1 : 0),
+      estPages: 2 + (ctx.techs.filter((t) => techFitsJsa(t, jsa)).length > 3 ? 1 : 0),
       html: renderJsa(ctx, jsa),
     });
   });
