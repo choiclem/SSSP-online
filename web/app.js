@@ -713,7 +713,9 @@ async function importQuote(file) {
     const rep = q.attention
       ? `Contractor Representative: ${q.attention} (Attention on the quotation). Change it to the site manager if that is someone else.`
       : 'No Attention name on the quotation: enter the Contractor Representative (usually the site manager).';
-    flash([`From the quotation: ${got.join(', ') || 'nothing found'}. Check and edit as needed.`, rep, ...q.warnings], q.warnings.length || !q.attention ? 'warn' : '', 9000);
+    const left = (q.dropped || []).map((l) => l.replace(/^[-–]\s*/, '')).map((l) => (l.length > 32 ? l.slice(0, 30).trim() + '…' : l));
+    const skipped = left.length ? [`Left out of the scope (standard lines): ${left.join(' · ')}`] : [];
+    flash([`From the quotation: ${got.join(', ') || 'nothing found'}. Check and edit as needed.`, rep, ...skipped, ...q.warnings], q.warnings.length || !q.attention ? 'warn' : '', 10000);
   } catch (err) {
     flash(err.message, 'bad', 6000);
   } finally {

@@ -126,6 +126,51 @@ function toLines(parts) {
 
 const isHeadingLine = (lines, i) => /:$/.test(lines[i]) && !/^[-–]\s/.test(lines[i + 1] || '');
 
+// Lines most quotations carry that are paperwork, not work on site. They are
+// left out of the SSSP scope. Matched on the key words, so small differences
+// in wording ("Test & commission the system" / "Test and commission.") still match.
+const STANDARD_LINES = [
+  /^automatic fire sprinkler system to nzs\s*4541\W*$/i, // Automatic Fire Sprinkler System to NZS4541.
+  /\bas[-\s]?built drawings?\b/i, // As-Built drawings
+  /producer statements?/i, // Producer statements 3, & 3rd party submission
+  /^(provide\s+)?(ps\s*[34]\b|3rd[-\s]party|third[-\s]party)/i, // PS3 / PS4 / 3rd party …
+  /^rd party\b/i, // "… & 3" / "rd party submission" split over two lines
+  /^test(ing)?\s*(&|and)\s*commission/i, // Test & commission the system
+  /as near as reasonably practi/i, // Alterations … 'As Near as Reasonably Practical' … NZS4541: 2020.
+  /^compliance with nzs\s*4541/i, // the rest of that sentence, when it is on its own line
+  /certificate of completion/i, // 'Certificate of Completion' letter … (SCC).
+  /warranty against defects/i, // 12 Months Warranty against defects …
+  // the second half of those sentences, when it ends up on a line of its own
+  /^sprinkler standard nzs\s*4541/i, // … with the New Zealand / Sprinkler Standard NZS4541: 2020.
+  /^(authorised\s+)?sprinkler certifier\b/i, // … by authorised / sprinkler certifier (SCC).
+  /^installed as required for the fit-?out/i, // … that will be / installed as required for the fitout scope.
+  /^(\(new installed\)\s*)?and labour\W*$/i, // … in materials / (new installed) and labour.
+];
+const isSubLine = (l) => /^[-–]\s/.test(l);
+
+// → { kept, dropped }. Sub-items under a dropped line go too, and so does a
+// heading left at the very end with nothing under it.
+export function dropStandardLines(lines) {
+  const kept = [];
+  const dropped = [];
+  let dropSubs = false;
+  for (const l of lines) {
+    if (isSubLine(l) && dropSubs) {
+      dropped.push(l);
+      continue;
+    }
+    if (STANDARD_LINES.some((re) => re.test(l.replace(/^[-–]\s*/, '')))) {
+      dropped.push(l);
+      if (!isSubLine(l)) dropSubs = true;
+      continue;
+    }
+    if (!isSubLine(l)) dropSubs = false;
+    kept.push(l);
+  }
+  while (kept.length && dropped.length && /:$/.test(kept[kept.length - 1])) dropped.push(kept.pop());
+  return { kept, dropped };
+}
+
 // "Company: Example Builders" → "Example Builders" (value on the same row, or the row below).
 function labelValue(lines, label) {
   const re = new RegExp('^' + label + '\\s*:\\s*', 'i');
@@ -203,9 +248,13 @@ export async function parseQuote(buffer, getDocument) {
     warnings,
   };
 
-  const scope = parts ? toLines(parts).filter(Boolean) : [];
+  const read = parts ? toLines(parts).filter(Boolean) : [];
+  // paperwork lines (as-built drawings, producer statements, warranty …) are left out
+  const { kept: scope, dropped } = dropStandardLines(read);
+  out.dropped = dropped;
   if (!parts) warnings.push('No "Scope of Work" heading found, so the scope was left as it was.');
-  else if (!scope.length) warnings.push('The "Scope of Work" section is empty, so the scope was left as it was.');
+  else if (!read.length) warnings.push('The "Scope of Work" section is empty, so the scope was left as it was.');
+  else if (!scope.length) warnings.push('The "Scope of Work" section only has standard lines (warranty, producer statements …), so the scope was left as it was.');
   else {
     // A heading on the first line becomes the scope heading.
     out.heading = isHeadingLine(scope, 0) ? scope.shift() : '';
