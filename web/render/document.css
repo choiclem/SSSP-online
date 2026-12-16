@@ -63,6 +63,7 @@ ul.scope-sub { margin: 3pt 0 0; padding-left: 16pt; list-style: none; }
 ul.scope-sub li { margin-bottom: 2pt; }
 ul.scope-sub li::before { content: "–"; display: inline-block; width: 12pt; margin-left: -12pt; }
 table.erp .activity .act-head { margin-top: 4pt; }
+table.erp .activity .act-head:first-child { margin-top: 0; }
 table.erp .activity .act-sub { padding-left: 14pt; }
 ul.bul { margin: 0 0 12pt; padding-left: 18pt; font-size: 9.5pt; }
 ul.dash { list-style: none; padding-left: 16pt; }

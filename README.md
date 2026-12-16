@@ -20,7 +20,7 @@ Site Specific Safety Plan을 웹 화면에서 작성하고, 브라우저 인쇄(
 - **서명**: PM 카드나 테크니션의 **Sign** → 마우스/펜/손가락으로 서명 → **Save signature**. 다음부터 자동으로 들어감. 이미지 업로드도 가능
 - **Attach quotation PDF**: 견적서 PDF를 고르거나 왼쪽 패널에 끌어다 놓으면 Client, Project, Workplace, Contractor Representative, Scope of works를 채움 (PDF는 브라우저에서만 읽고 어디에도 올리지 않음)
 - **Contractor Representative**: 비워 두면 안 됨. 보통 현장의 site manager 이름. 견적서를 붙이면 견적서의 Attention 이름이 먼저 들어가니, site manager가 다르면 바꿀 것
-- **Scope of works** 줄 규칙: 한 줄 = 항목 하나, `:`로 끝나면 소제목, `- `로 시작하면 하위 항목
+- **Scope of works** 줄 규칙: 첫 줄이 제목 (`Fire Sprinkler System:`처럼 `:`로 끝나게), 한 줄 = 항목 하나, `:`로 끝나면 소제목, `- `로 시작하면 하위 항목. 견적서를 붙이면 견적서의 제목이 첫 줄로 들어감
 - **PM**: 처음엔 비어 있음. 저장된 PM은 **+ 이름** 버튼으로 넣고, 한 명 더는 **+ Add** (빼려면 **Delete**). 추가한 PM마다 서명 칸이 하나씩 생김. 저장된 PM과 이름이 같으면 전화번호와 서명이 자동으로 들어감
 - **Technicians → Manage**: 모든 테크니션을 표 하나에서 엑셀처럼 수정·추가(**+ Add row**)·제거(**×**). 서명도 표에서 바로. **Save changes**를 눌러야 저장, 만료된 날짜는 빨간색
 - **JSA 추가/삭제**: **+ Add JSA** 또는 Word(.docx) 파일을 끌어다 놓기 (원본 .docx도 Supabase에 보관). **×**는 목록에서 숨김 (Supabase의 `jsas.deleted_at`을 비우면 되살아남)

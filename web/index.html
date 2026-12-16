@@ -42,10 +42,8 @@
             <label class="w-date">Date
               <input type="date" data-path="project.date"></label>
           </div>
-          <label>Scope heading
-            <input data-path="project.scopeHeading" placeholder="e.g. Fire Sprinkler System:"></label>
-          <label>Scope of works <span class="hint">one item per line · ends with <b>:</b> = heading · starts with <b>-</b> = sub-item</span>
-            <textarea data-path="project.scope" data-kind="lines" rows="8" id="scope-text" placeholder="e.g.&#10;Automatic Fire Sprinkler System to NZS4541.&#10;Isolate sprinkler system on Level 12&#10;- Drain down"></textarea></label>
+          <label>Scope of works <span class="hint">first line = heading · one item per line · ends with <b>:</b> = heading · starts with <b>-</b> = sub-item</span>
+            <textarea data-path="project.scope" data-kind="lines" rows="9" id="scope-text" placeholder="e.g.&#10;Fire Sprinkler System:&#10;Automatic Fire Sprinkler System to NZS4541.&#10;Isolate sprinkler system on Level 12&#10;- Drain down"></textarea></label>
         </div>
       </details>
 

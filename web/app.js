@@ -690,8 +690,7 @@ async function importQuote(file) {
       title: q.project || file.name.replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim(),
       area: q.area || p.area,
       rep: q.attention || state.contractorRep,
-      scopeHeading: q.scope ? q.heading || (q.hasHeadings ? '' : p.scopeHeading) : p.scopeHeading,
-      scope: q.scope || p.scope,
+      scope: q.scope ? (q.heading ? [q.heading, ...q.scope] : q.scope) : p.scope,
     };
     // ask once before replacing anything that was typed by hand
     const scopeNow = p.scope.join('\n').trim();
@@ -704,7 +703,7 @@ async function importQuote(file) {
     ].filter(([, now, then]) => now.trim() && now.trim() !== then.trim());
     if (typed.length && !confirm(`Replace ${typed.map((t) => t[0]).join(', ')} with what is in the quotation?`)) return;
 
-    Object.assign(p, { client: next.client, title: next.title, area: next.area, scopeHeading: next.scopeHeading, scope: next.scope });
+    Object.assign(p, { client: next.client, title: next.title, area: next.area, scope: next.scope });
     state.contractorRep = next.rep;
     save();
     fillInputs();

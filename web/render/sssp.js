@@ -13,6 +13,10 @@ const pmSigs = (pm) => pm.people.map((p, i) => ed(`@sign/pm/${i}`, sigImg(p.sigU
 // under it) is a sub-heading, "- text" is a sub-item of the line above,
 // anything else is a bullet.
 const SUB = /^[-–]\s+/;
+// Scope lines. The heading is the first line (ending with ":"); a heading kept
+// apart (the old local version's "Scope heading" box) is put in front.
+const scopeLines = (project) => [project.scopeHeading || '', ...(project.scope || [])];
+
 function scopeTree(lines) {
   const ls = (lines || []).map((s) => String(s).trim()).filter(Boolean);
   const out = [];
@@ -130,27 +134,28 @@ function commitment(ctx, num) {
 }
 
 function scopeBlock(state) {
-  let html = `<p class="scope-head">${edText('project.scopeHeading', state.project.scopeHeading)}</p>`;
+  let html = '';
   let open = false;
-  for (const n of scopeTree(state.project.scope)) {
+  scopeTree(scopeLines(state.project)).forEach((n, i) => {
     if (n.type === 'heading') {
       if (open) html += '</ul>';
       open = false;
-      html += `<p class="scope-head sub">${edText('project.scope', n.text)}</p>`;
-      continue;
+      // the first line is the main heading; later ones are sub-headings
+      html += `<p class="scope-head${i ? ' sub' : ''}">${edText('project.scope', n.text)}</p>`;
+      return;
     }
     if (!open) html += '<ul class="scope">';
     open = true;
     const subs = n.subs.length ? `<ul class="scope-sub">${n.subs.map((s) => `<li>${edText('project.scope', s)}</li>`).join('')}</ul>` : '';
     html += `<li>${edText('project.scope', n.text)}${subs}</li>`;
-  }
-  if (!state.project.scope.some((l) => String(l).trim())) html += `<p>${edText('project.scope', '')}</p>`;
+  });
+  if (!scopeLines(state.project).some((l) => String(l || '').trim())) html += `<p>${edText('project.scope', '')}</p>`;
   return open ? html + '</ul>' : html;
 }
 
 // The same scope as plain lines for the Emergency Response Plan table.
 function scopeActivity(state) {
-  return scopeTree(state.project.scope)
+  return scopeTree(scopeLines(state.project))
     .map((n) =>
       n.type === 'heading'
         ? `<div class="act-head"><u>${edText('project.scope', n.text)}</u></div>`
@@ -192,8 +197,7 @@ function emergency(ctx, num) {
     <colgroup><col style="width:15%"><col style="width:20%"><col style="width:20%"><col style="width:9%"><col style="width:36%"></colgroup>
     <tr><td class="lab">Main Contractor:</td><td colspan="2">${edText('project.client', state.project.client)}</td><td class="lab">Location:</td><td>${edText('project.title', state.project.title)}</td></tr>
     <tr><td class="lab">Company:</td><td colspan="2">${esc(settings.company.shortName)}</td><td class="lab">Supervisor:</td><td>${edText('commitment.supervisor.name', state.commitment.supervisor.name)}</td></tr>
-    <tr><td class="lab">Work Activity:</td><td colspan="4" class="activity">${state.project.scopeHeading ? `<u>${edText('project.scopeHeading', state.project.scopeHeading)}</u>` : ''}
-      ${scopeActivity(state)}</td></tr>
+    <tr><td class="lab">Work Activity:</td><td colspan="4" class="activity">${scopeActivity(state)}</td></tr>
     <tr><td class="lab">Type of Emergency:</td><td colspan="4"><div class="hint">(e.g. fall from height while wearing harness)</div>${ed('erp.typeOfEmergency', lines(e.typeOfEmergency))}</td></tr>
     <tr><td class="lab">Rescue Method:</td><td colspan="4"><div class="hint">(please describe rescue method e.g. spotter on ground releases bleed valve and lower to ground)</div>${ed('erp.rescueMethod', lines(e.rescueMethod))}</td></tr>
     <tr><td class="lab">List any Equipment Required:</td><td colspan="4">${ed('erp.equipment', lines(e.equipment))}</td></tr>

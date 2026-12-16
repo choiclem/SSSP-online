@@ -14,6 +14,7 @@ export function defaultState(settings, managers) {
   const d = settings.defaults || {};
   return {
     // a new SSSP starts with the PM and scope empty (the boxes show examples)
+    // the scope heading is the first scope line; scopeHeading is only filled by the old local version
     project: { client: '', title: '', area: '', date: today(), scopeHeading: '', scope: [] },
     pm: { names: '', phone: '' },
     contractorRep: '',
