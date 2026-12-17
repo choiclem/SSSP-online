@@ -209,6 +209,7 @@ input[type=file] { font-size: 12px; }
 .utable th { text-align: left; font-weight: 600; color: var(--ink-3); font-size: 11.5px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .utable td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .utable tr:last-child td { border-bottom: 0; }
+.utable select.pm-pick { width: auto; min-width: 140px; padding: 3px 6px; font-size: 12.5px; }
 .utable .acts { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
 .utable input { width: 150px; padding: 4px 7px; }
 .role { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #eef1f4; color: var(--ink-2); }

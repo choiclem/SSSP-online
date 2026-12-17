@@ -2,6 +2,7 @@
 // A4 pages in the preview frame, and prints them to PDF with the browser.
 // Data and logins are on Supabase (db.js). Every visit starts a new SSSP.
 import * as db from './db.js';
+import { SCHEDULER_URL } from './config.js';
 import { buildContext, buildSections, fillContents, rescueText } from './render/context.js';
 import { layoutDocument } from './pages.js';
 import { initManage } from './manage.js';
@@ -1197,7 +1198,7 @@ $('#btn-create').addEventListener('click', async (e) => {
 });
 $('#btn-reset').addEventListener('click', () => {
   if (dirty && !confirm('Clear the form and start a new SSSP?\n\nWhat you entered and have not downloaded as a PDF will be lost.')) return;
-  state = structuredClone(data.defaults);
+  state = freshState();
   dirty = false;
   fillInputs();
   renderPm();
@@ -1231,6 +1232,15 @@ initManage({
 });
 
 // ---------- start ----------
+// A new SSSP: empty, except a PM account starts with its own PM
+// (the admin links logins to PMs on the Admin page).
+let myPmId = '';
+function freshState() {
+  const s = structuredClone(data.defaults);
+  const mine = myPmId && data.managers.find((m) => m.id === myPmId);
+  if (mine) s.pm.names = mine.name;
+  return s;
+}
 (async function init() {
   let who = null;
   try {
@@ -1240,6 +1250,10 @@ initManage({
   $('#me').textContent = who.email;
   $('#me').title = who.role === 'admin' ? 'Admin' : 'User';
   $('#admin-link').hidden = who.role !== 'admin';
+  myPmId = who.managerId || '';
+  // PM accounts: a link to the scheduler, once it is online
+  $('#scheduler-link').hidden = !(myPmId && SCHEDULER_URL);
+  if (SCHEDULER_URL) $('#scheduler-link').href = SCHEDULER_URL;
   try {
     await loadData();
   } catch (err) {
@@ -1248,7 +1262,7 @@ initManage({
   }
   // always a new SSSP (also drop the form older versions kept in the browser)
   localStorage.removeItem(STORE_KEY);
-  state = structuredClone(data.defaults);
+  state = freshState();
   fillInputs();
   bindInputs();
   renderPm();

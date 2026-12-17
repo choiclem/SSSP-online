@@ -217,3 +217,10 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke execute on function public.count_pdf from public, anon;
 grant execute on function public.count_pdf to authenticated;
+
+-- =========================================================================
+-- PM accounts: a login linked to a PM (managers). Set by the admin on the
+-- Admin page (Users → PM). A new SSSP starts with that PM, and the scheduler
+-- (Portal) opens for them. Only the admin can change profiles (policy above).
+-- =========================================================================
+alter table public.profiles add column if not exists manager_id text references public.managers (id) on delete set null;

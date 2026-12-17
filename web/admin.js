@@ -7,6 +7,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-NZ', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
 let me = null;
 let users = [];
+let managers = []; // PMs to link a login to
 let msgTimer = null;
 
 function say(text, cls = 'ok') {
@@ -28,8 +29,19 @@ function row(u, { request } = {}) {
   const info = request
     ? `<td><b>${email}</b></td><td class="req">asked ${esc(when(u.reset_requested_at))}</td>`
     : `<td><b>${email}</b>${self ? ' <span class="hint">(you)</span>' : ''}${u.reset_requested_at ? ' <span class="req">· reset asked</span>' : ''}</td>
-       <td><span class="role ${u.role}">${u.role === 'admin' ? 'Admin' : 'User'}</span></td><td>${esc(when(u.created_at))}</td><td>${esc(when(u.last_login))}</td><td class="num">${u.pdf_count == null ? '-' : u.pdf_count}</td>`;
+       <td><span class="role ${u.role}">${u.role === 'admin' ? 'Admin' : 'User'}</span></td><td>${pmCell(u)}</td><td>${esc(when(u.created_at))}</td><td>${esc(when(u.last_login))}</td><td class="num">${u.pdf_count == null ? '-' : u.pdf_count}</td>`;
   return `<tr data-row="${id}">${info}<td><div class="acts">${acts}</div></td></tr>`;
+}
+
+// PM: which PM this login is. A PM account starts every new SSSP with that PM
+// and opens the scheduler. "-" before supabase/pm-link.sql is run.
+function pmCell(u) {
+  if (u.manager_id === undefined) return '-';
+  const known = managers.some((m) => m.id === u.manager_id);
+  const opts = managers.map((m) => `<option value="${esc(m.id)}"${m.id === u.manager_id ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
+  // a link to a PM that was removed from the list since
+  const gone = u.manager_id && !known ? `<option value="${esc(u.manager_id)}" selected>(removed PM)</option>` : '';
+  return `<select class="pm-pick" data-pm-for="${esc(u.id)}" aria-label="PM for ${esc(u.email)}"><option value="">Not a PM</option>${opts}${gone}<option value="+">+ New PM…</option></select>`;
 }
 
 function render() {
@@ -43,12 +55,37 @@ function render() {
     ? `· ${users.reduce((n, u) => n + (u.pdf_count || 0), 0)} PDFs created in total`
     : '· PDF count not set up yet: run supabase/pdf-count.sql in Supabase';
   $('#user-rows').innerHTML = users.map((u) => row(u)).join('');
+  $('#pm-note').textContent = users.some((u) => u.manager_id !== undefined) ? '' : 'PM accounts are not set up yet: run supabase/pm-link.sql in Supabase.';
 }
 
 async function load() {
-  users = await db.listUsers();
+  [users, managers] = await Promise.all([db.listUsers(), db.listManagers()]);
   render();
 }
+
+// PM picked for a login: link it (or "+ New PM…": add the PM, then link)
+document.addEventListener('change', async (e) => {
+  const pick = e.target.closest('[data-pm-for]');
+  if (!pick) return;
+  const u = users.find((x) => x.id === pick.dataset.pmFor);
+  if (!u) return;
+  try {
+    let id = pick.value;
+    if (id === '+') {
+      const name = (prompt(`Name of the PM for ${u.email}:`, '') || '').replace(/\s+/g, ' ').trim();
+      if (!name) return render();
+      const same = managers.find((m) => m.name.toLowerCase() === name.toLowerCase());
+      id = same ? same.id : (await db.addManager({ name, phone: '' })).id;
+    }
+    await db.setUserPm(u.id, id);
+    await load();
+    const m = managers.find((x) => x.id === id);
+    say(m ? `${u.email} is now the PM ${m.name}.` : `${u.email} is no longer a PM.`);
+  } catch (err) {
+    say(err.message, 'bad');
+    render();
+  }
+});
 
 // "Set password": swap the buttons for a password box in that row
 function askPassword(btn) {

@@ -272,14 +272,27 @@ function authCheck({ data, error }) {
   throw new Error(msg);
 }
 
-// { id, email, role } of whoever is logged in, or null.
+// Profiles, with columns added later (supabase/pdf-count.sql, pm-link.sql) left
+// out while they don't exist yet in Supabase.
+async function selectProfiles(cols, extra, filter = (q) => q) {
+  let want = [...extra];
+  for (;;) {
+    const res = await filter(sb.from('profiles').select([cols, ...want].join(',')));
+    const missing = res.error && want.find((c) => res.error.message.includes(c));
+    if (!missing) return res;
+    want = want.filter((c) => c !== missing);
+  }
+}
+
+// { id, email, role, managerId } of whoever is logged in, or null.
+// managerId: the PM this login is (set by the admin), or '' for an ordinary user.
 export async function me() {
   const { data } = await sb.auth.getSession();
   const user = data.session && data.session.user;
   if (!user) return null;
-  const { data: p, error } = await sb.from('profiles').select('role,email').eq('id', user.id).maybeSingle();
+  const { data: p, error } = await selectProfiles('role,email', ['manager_id'], (q) => q.eq('id', user.id).maybeSingle());
   if (error && /JWT|expired/i.test(error.message)) return null;
-  return { id: user.id, email: user.email, role: (p && p.role) || 'user' };
+  return { id: user.id, email: user.email, role: (p && p.role) || 'user', managerId: (p && p.manager_id) || '' };
 }
 
 export async function logIn(email, password) {
@@ -323,10 +336,7 @@ export async function countPdf() {
 }
 
 export async function listUsers() {
-  const cols = 'id,email,role,created_at,last_login,reset_requested_at';
-  let res = await sb.from('profiles').select(cols + ',pdf_count');
-  // before supabase/pdf-count.sql is run there is no pdf_count yet
-  if (res.error && /pdf_count/.test(res.error.message)) res = await sb.from('profiles').select(cols);
+  const res = await selectProfiles('id,email,role,created_at,last_login,reset_requested_at', ['pdf_count', 'manager_id']);
   const rows = check(res, 'see the users');
   return rows.sort((a, b) => (a.role === b.role ? a.email.localeCompare(b.email) : a.role === 'admin' ? -1 : 1));
 }
@@ -336,6 +346,18 @@ export async function setUserPassword(id, password) {
 export async function setUserRole(id, role) {
   const done = check(await sb.from('profiles').update({ role }).eq('id', id).select('id'), 'change roles');
   if (!done.length) throw new Error('You are not allowed to change roles.');
+}
+// The PMs to pick from on the Admin page (no signatures: just names).
+export async function listManagers() {
+  const rows = check(await sb.from('managers').select('id,data').is('deleted_at', null), 'read the PMs');
+  return rows.map((r) => ({ id: r.id, name: (r.data && r.data.name) || r.id })).sort((a, b) => a.name.localeCompare(b.name));
+}
+// Link a login to a PM ('' = not a PM).
+export async function setUserPm(id, managerId) {
+  const res = await sb.from('profiles').update({ manager_id: managerId || null }).eq('id', id).select('id');
+  if (res.error && /manager_id/.test(res.error.message)) throw new Error('Run supabase/pm-link.sql in Supabase first.');
+  const done = check(res, 'link PMs');
+  if (!done.length) throw new Error('You are not allowed to change this.');
 }
 export async function deleteUser(id) {
   check(await sb.rpc('admin_delete_user', { p_user: id }), 'delete users');
