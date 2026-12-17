@@ -49,6 +49,11 @@
       <p class="hint">One per line: <b>date | name | note</b> (the note is optional and shows when hovering over the day). Example: <code>2027-04-26 | Anzac Day | observed — falls on Sun 25 Apr</code>. For a Mondayised holiday, use the day off.</p>
       <div><button class="btn primary" type="submit">Save scheduler settings</button></div>
     </form>
+    <div class="sched-reset">
+      <label>Reset a PM's schedule <select id="reset-user" aria-label="PM whose schedule to reset"></select></label>
+      <button class="btn danger" type="button" id="btn-reset-sched">Reset schedule</button>
+    </div>
+    <p class="hint">Empties that PM's scheduler: projects, technicians, calendar and the Urgent/New lists. You never see what is in it. The schedule as it was is kept in their 🕘 History for today, so they can go back to it.</p>
   </section>
 
   <section class="admin-card">

@@ -44,6 +44,36 @@ function pmCell(u) {
   return `<select class="pm-pick" data-pm-for="${esc(u.id)}" aria-label="PM for ${esc(u.email)}"><option value="">Not a PM</option>${opts}${gone}<option value="+">+ New PM…</option></select>`;
 }
 
+// Reset a PM's schedule: the logins linked to a PM
+function fillResetPick() {
+  const pick = $('#reset-user');
+  const keep = pick.value;
+  const pms = users.filter((u) => u.manager_id);
+  const pmName = (u) => (managers.find((m) => m.id === u.manager_id) || {}).name || '(removed PM)';
+  pick.innerHTML = pms.length
+    ? pms.map((u) => `<option value="${esc(u.id)}">${esc(pmName(u))} · ${esc(u.email)}</option>`).join('')
+    : '<option value="">No PM accounts</option>';
+  if (pms.some((u) => u.id === keep)) pick.value = keep;
+  $('#btn-reset-sched').disabled = !pms.length;
+}
+
+$('#btn-reset-sched').addEventListener('click', async () => {
+  const u = users.find((x) => x.id === $('#reset-user').value);
+  if (!u) return;
+  const pm = (managers.find((m) => m.id === u.manager_id) || {}).name;
+  if (!confirm(`Empty the scheduler of ${pm ? pm + ' (' + u.email + ')' : u.email}?\n\nAll their projects, technicians, calendar days and Urgent/New lists are removed. The schedule as it was is kept in their History for today, so they can go back to it.`)) return;
+  const btn = $('#btn-reset-sched');
+  btn.disabled = true;
+  try {
+    const done = await db.resetSchedule(u.id);
+    say(done ? `${u.email}: schedule reset. The old one is in their History for today.` : `${u.email} has no saved schedule yet: nothing to reset.`);
+  } catch (err) {
+    say(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 function render() {
   const reqs = users.filter((u) => u.reset_requested_at);
   $('#req-card').hidden = !reqs.length;
@@ -56,6 +86,7 @@ function render() {
     : '· PDF count not set up yet: run supabase/pdf-count.sql in Supabase';
   $('#user-rows').innerHTML = users.map((u) => row(u)).join('');
   $('#pm-note').textContent = users.some((u) => u.manager_id !== undefined) ? '' : 'PM accounts are not set up yet: run supabase/pm-link.sql in Supabase.';
+  fillResetPick();
 }
 
 async function load() {

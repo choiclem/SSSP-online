@@ -363,6 +363,14 @@ export async function saveSchedulerSettings(patch) {
   if (!done.length) throw new Error('You are not allowed to change the settings.');
 }
 
+// The admin empties a PM's scheduler (Portal) without seeing it; the schedule as
+// it was stays in that PM's History. false: they had nothing saved yet.
+export async function resetSchedule(userId) {
+  const res = await sb.rpc('admin_reset_schedule', { p_user: userId });
+  if (res.error && /admin_reset_schedule/.test(res.error.message)) throw new Error('Run supabase/schedule-reset.sql (Portal repo) in Supabase first.');
+  return check(res, 'reset schedules');
+}
+
 export async function listManagers() {
   const rows = check(await sb.from('managers').select('id,data').is('deleted_at', null), 'read the PMs');
   return rows.map((r) => ({ id: r.id, name: (r.data && r.data.name) || r.id })).sort((a, b) => a.name.localeCompare(b.name));
