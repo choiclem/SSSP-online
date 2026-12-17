@@ -745,6 +745,52 @@ function tellScheduler(msg) {
   } catch {}
 }
 
+// Create SSSP in the scheduler with a quotation PDF dropped on it leaves the
+// file in this browser's IndexedDB (portal-files) under a one-off key and
+// opens this page with ?quote=<key>. The file is taken out (and deleted) here
+// and read in as if attached with Attach quotation PDF.
+function takeQuoteFile(key) {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) return resolve(null);
+    const req = indexedDB.open('portal-files', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('files');
+    req.onerror = () => resolve(null);
+    req.onsuccess = () => {
+      const dbx = req.result;
+      const tx = dbx.transaction('files', 'readwrite');
+      const st = tx.objectStore('files');
+      let rec = null;
+      const get = st.get(key);
+      get.onsuccess = () => {
+        rec = get.result || null;
+        if (rec) st.delete(key);
+      };
+      tx.oncomplete = () => {
+        dbx.close();
+        resolve(rec);
+      };
+      tx.onerror = tx.onabort = () => {
+        dbx.close();
+        resolve(null);
+      };
+    };
+  });
+}
+// the file, null when there is none for this user, undefined when it never came
+async function readQuoteHandoff(userId) {
+  const params = new URLSearchParams(location.search);
+  const key = params.get('quote');
+  if (!key) return null;
+  params.delete('quote'); // a reload starts a blank SSSP
+  history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''));
+  for (let i = 0; i < 10; i++) {
+    const rec = await takeQuoteFile(key); // the scheduler may still be writing it
+    if (rec) return rec.userId === userId && rec.file ? new File([rec.file], rec.name || 'quotation.pdf', { type: 'application/pdf' }) : null;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return undefined;
+}
+
 // ---------- quotation import ----------
 // The PDF is read here in the browser (nothing is uploaded): client, project, workplace, the
 // "Attention" contact and the Scope of Work lines; they go into the form,
@@ -1324,6 +1370,9 @@ function freshState() {
   refreshPreview();
   dirty = false;
   if (handoffLines) flash(handoffLines, handoff.others && handoff.others.length ? 'warn' : '', 12000);
+  const quoteFile = await readQuoteHandoff(who.id);
+  if (quoteFile) await importQuote(quoteFile);
+  else if (quoteFile === undefined) flash('The quotation from the scheduler did not come through. Attach it with Attach quotation PDF.', 'warn', 8000);
 })();
 
 // ---------- account ----------
