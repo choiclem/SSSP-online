@@ -57,16 +57,47 @@ function fillResetPick() {
   $('#btn-reset-sched').disabled = !pms.length;
 }
 
+// What to clear: the calendar before a date (today - 90 days, or the 1st of this
+// month), or everything. Dates are this computer's (New Zealand) dates.
+const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const nzDate = (iso) => iso.split('-').reverse().join('/');
+function resetChoices() {
+  const now = new Date();
+  const d90 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 90);
+  const month1 = new Date(now.getFullYear(), now.getMonth(), 1);
+  return [
+    { value: '90', before: isoDate(d90), label: `Calendar older than 90 days (before ${nzDate(isoDate(d90))})` },
+    { value: 'month', before: isoDate(month1), label: `Calendar before this month (before ${nzDate(isoDate(month1))})` },
+    { value: 'all', before: null, label: 'Everything: projects, technicians, calendar, lists' },
+  ];
+}
+function fillResetWhat() {
+  const pick = $('#reset-what');
+  const keep = pick.value || '90';
+  pick.innerHTML = resetChoices().map((c) => `<option value="${c.value}">${esc(c.label)}</option>`).join('');
+  pick.value = keep;
+}
+
 $('#btn-reset-sched').addEventListener('click', async () => {
   const u = users.find((x) => x.id === $('#reset-user').value);
   if (!u) return;
+  fillResetWhat(); // dates as of now
+  const what = resetChoices().find((c) => c.value === $('#reset-what').value);
   const pm = (managers.find((m) => m.id === u.manager_id) || {}).name;
-  if (!confirm(`Empty the scheduler of ${pm ? pm + ' (' + u.email + ')' : u.email}?\n\nAll their projects, technicians, calendar days and Urgent/New lists are removed. The schedule as it was is kept in their History for today, so they can go back to it.`)) return;
+  const who = pm ? `${pm} (${u.email})` : u.email;
+  const question = what.before
+    ? `Remove the calendar days before ${nzDate(what.before)} from the scheduler of ${who}?\n\nThose days and their comments are removed. Projects, technicians and the Urgent/New lists stay. The schedule as it was is kept in their History for today, so they can go back to it.`
+    : `Empty the whole scheduler of ${who}?\n\nAll their projects, technicians, calendar days and Urgent/New lists are removed. The schedule as it was is kept in their History for today, so they can go back to it.`;
+  if (!confirm(question)) return;
   const btn = $('#btn-reset-sched');
   btn.disabled = true;
   try {
-    const done = await db.resetSchedule(u.id);
-    say(done ? `${u.email}: schedule reset. The old one is in their History for today.` : `${u.email} has no saved schedule yet: nothing to reset.`);
+    const n = await db.resetSchedule(u.id, what.before);
+    const days = `${n} calendar day${n === 1 ? '' : 's'}`;
+    if (n < 0) say(`${u.email} has no saved schedule yet: nothing to reset.`);
+    else if (what.before && n === 0) say(`${u.email}: nothing before ${nzDate(what.before)}, so nothing changed.`);
+    else if (what.before) say(`${u.email}: removed ${days} before ${nzDate(what.before)}. The old schedule is in their History for today.`);
+    else say(`${u.email}: scheduler emptied (${days}). The old schedule is in their History for today.`);
   } catch (err) {
     say(err.message, 'bad');
   } finally {
@@ -87,6 +118,7 @@ function render() {
   $('#user-rows').innerHTML = users.map((u) => row(u)).join('');
   $('#pm-note').textContent = users.some((u) => u.manager_id !== undefined) ? '' : 'PM accounts are not set up yet: run supabase/pm-link.sql in Supabase.';
   fillResetPick();
+  fillResetWhat();
 }
 
 async function load() {

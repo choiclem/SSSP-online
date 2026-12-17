@@ -223,7 +223,7 @@ input[type=file] { font-size: 12px; }
 .sched-set .hint code { font-size: 11px; }
 .sched-reset { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .sched-reset label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); }
-.sched-reset select { min-width: 260px; }
+.sched-reset select { min-width: 240px; }
 .sched-reset + .hint { margin-top: 6px; }
 .admin-msg { font-size: 12.5px; min-height: 1em; }
 .admin-msg.bad { color: #c0392b; }

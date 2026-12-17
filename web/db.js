@@ -363,10 +363,12 @@ export async function saveSchedulerSettings(patch) {
   if (!done.length) throw new Error('You are not allowed to change the settings.');
 }
 
-// The admin empties a PM's scheduler (Portal) without seeing it; the schedule as
-// it was stays in that PM's History. false: they had nothing saved yet.
-export async function resetSchedule(userId) {
-  const res = await sb.rpc('admin_reset_schedule', { p_user: userId });
+// The admin clears a PM's scheduler (Portal) without seeing it: everything
+// (before = null) or the calendar days before a date ('2026-12-01'). The
+// schedule as it was stays in that PM's History. Returns how many calendar
+// days were removed, or -1 when they have no saved schedule yet.
+export async function resetSchedule(userId, before = null) {
+  const res = await sb.rpc('admin_reset_schedule', { p_user: userId, p_before: before });
   if (res.error && /admin_reset_schedule/.test(res.error.message)) throw new Error('Run supabase/schedule-reset.sql (Portal repo) in Supabase first.');
   return check(res, 'reset schedules');
 }
