@@ -707,7 +707,10 @@ function flash(text, cls = '', ms = 3000) {
 // leaves that project's details in this browser under portal-handoff:<key> and
 // opens this page with ?from=<key>. What the scheduler keeps on the project goes
 // back through the portal-inbox list: the quotation details (for its VOs) and
-// the day the SSSP PDF was made.
+// the day the SSSP PDF was made. An SSSP a PM starts some other way (a
+// quotation dropped on Create SSSP, New, or this page opened directly) still
+// reports the PDF it made, with no project: the scheduler matches it by PRO
+// number or asks which project it is for.
 const HANDOFF_PREFIX = 'portal-handoff:';
 const INBOX_KEY = 'portal-inbox';
 let fromJob = null; // { jobId, userId } while this SSSP is for a scheduler project
@@ -736,11 +739,13 @@ function applyHandoff(h) {
   if (h.others && h.others.length) lines.push(`Not in the SSSP technician list, so not ticked: ${h.others.join(', ')}.`);
   return lines;
 }
+let myUserId = '';
 function tellScheduler(msg) {
-  if (!fromJob) return;
+  const to = fromJob || (msg.type === 'sssp' && myPmId && myUserId ? { jobId: null, userId: myUserId } : null);
+  if (!to) return;
   try {
     const box = JSON.parse(localStorage.getItem(INBOX_KEY) || '[]');
-    box.push({ ...msg, jobId: fromJob.jobId, userId: fromJob.userId, at: Date.now() });
+    box.push({ ...msg, jobId: to.jobId, userId: to.userId, at: Date.now() });
     localStorage.setItem(INBOX_KEY, JSON.stringify(box.slice(-50)));
   } catch {}
 }
@@ -1275,7 +1280,9 @@ $('#btn-create').addEventListener('click', async (e) => {
     document.title = fdoc.title = name; // the suggested file name
     flash(`In the print window choose "Save as PDF" as the printer, then Save (${name}.pdf).`, '', 8000);
     db.countPdf();
-    tellScheduler({ type: 'sssp', date: todayIso() });
+    // the client and contact as they are on the SSSP go to the project's VOs
+    const p = state.project;
+    tellScheduler({ type: 'sssp', date: todayIso(), title: p.title.trim(), quote: { client: (p.client || '').trim(), attention: (state.contractorRep || '').trim(), area: (p.area || '').trim() } });
     frame.contentWindow.focus();
     frame.contentWindow.print();
     document.title = title;
@@ -1347,6 +1354,7 @@ function freshState() {
   $('#me').title = who.role === 'admin' ? 'Admin' : 'User';
   $('#admin-link').hidden = who.role !== 'admin';
   myPmId = who.managerId || '';
+  myUserId = who.id || '';
   // PM accounts: a link to the scheduler, once it is online
   $('#scheduler-link').hidden = !(myPmId && SCHEDULER_URL);
   if (SCHEDULER_URL) $('#scheduler-link').href = SCHEDULER_URL;
