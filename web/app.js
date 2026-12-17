@@ -727,15 +727,17 @@ function readHandoff(userId) {
   } catch {}
   return h && h.kind === 'sssp' && h.userId === userId ? h : null;
 }
-// fill the new SSSP in; returns the lines to show once the page is up
-function applyHandoff(h) {
+// fill the new SSSP in; returns the lines to show once the page is up.
+// withQuote: a quotation came with it (dropped on the SSSP button in the
+// project's popup), read in straight after.
+function applyHandoff(h, withQuote) {
   fromJob = { jobId: h.jobId, userId: h.userId };
   state.project.title = [h.num, h.name].filter(Boolean).join(' ∙ ');
   if (h.date) state.project.date = h.date;
   const ids = (h.techs || []).filter((id) => data.technicians.some((t) => t.id === id));
   if (ids.length) state.technicianIds = ids;
   document.title = `SSSP · ${h.name}`;
-  const lines = [`For the scheduler project ${state.project.title}: project${h.date ? ', date (its first day on the calendar)' : ''}${ids.length ? `, ${ids.length} technician${ids.length > 1 ? 's' : ''}` : ''} filled in. Attach the quotation PDF for the rest.`];
+  const lines = [`For the scheduler project ${state.project.title}: project${h.date ? ', date (its first day on the calendar)' : ''}${ids.length ? `, ${ids.length} technician${ids.length > 1 ? 's' : ''}` : ''} filled in.${withQuote ? '' : ' Attach the quotation PDF for the rest.'}`];
   if (h.others && h.others.length) lines.push(`Not in the SSSP technician list, so not ticked: ${h.others.join(', ')}.`);
   return lines;
 }
@@ -753,7 +755,9 @@ function tellScheduler(msg) {
 // Create SSSP in the scheduler with a quotation PDF dropped on it leaves the
 // file in this browser's IndexedDB (portal-files) under a one-off key and
 // opens this page with ?quote=<key>. The file is taken out (and deleted) here
-// and read in as if attached with Attach quotation PDF.
+// and read in as if attached with Attach quotation PDF. Dropped on the SSSP
+// button in a project's popup, it comes with ?from= as well: the project is
+// filled in first and keeps its scheduler name.
 function takeQuoteFile(key) {
   return new Promise((resolve) => {
     if (!window.indexedDB) return resolve(null);
@@ -800,7 +804,9 @@ async function readQuoteHandoff(userId) {
 // The PDF is read here in the browser (nothing is uploaded): client, project, workplace, the
 // "Attention" contact and the Scope of Work lines; they go into the form,
 // where they can be edited like anything typed.
-async function importQuote(file) {
+// opts.keepTitle: the project name from the scheduler stays (PRO number and name);
+// opts.lead: lines to show before what was read
+async function importQuote(file, opts = {}) {
   if (!file) return;
   if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') return flash('Choose the quotation as a PDF.', 'bad');
   const hint = $('#quote-hint');
@@ -812,7 +818,7 @@ async function importQuote(file) {
     const d = data.defaults;
     const next = {
       client: q.client || p.client,
-      title: q.project || file.name.replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim(),
+      title: opts.keepTitle && p.title.trim() ? p.title : q.project || file.name.replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim(),
       area: q.area || p.area,
       rep: q.attention || state.contractorRep,
       scope: q.scope ? (q.heading ? [q.heading, ...q.scope] : q.scope) : p.scope,
@@ -835,13 +841,13 @@ async function importQuote(file) {
     fillInputs();
     updateMessages();
     schedulePreview(0);
-    const got = [q.client && 'client', q.project && 'project', q.area && 'workplace', q.attention && 'contractor rep', q.scope && `scope (${q.scope.length} lines)`].filter(Boolean);
+    const got = [q.client && 'client', q.project && !opts.keepTitle && 'project', q.area && 'workplace', q.attention && 'contractor rep', q.scope && `scope (${q.scope.length} lines)`].filter(Boolean);
     const rep = q.attention
       ? `Contractor Representative: ${q.attention} (Attention on the quotation). Change it to the site manager if that is someone else.`
       : 'No Attention name on the quotation: enter the Contractor Representative (usually the site manager).';
     const left = (q.dropped || []).map((l) => l.replace(/^[-–]\s*/, '')).map((l) => (l.length > 32 ? l.slice(0, 30).trim() + '…' : l));
     const skipped = left.length ? [`Left out of the scope (standard lines): ${left.join(' · ')}`] : [];
-    flash([`From the quotation: ${got.join(', ') || 'nothing found'}. Check and edit as needed.`, rep, ...skipped, ...q.warnings], q.warnings.length || !q.attention ? 'warn' : '', 10000);
+    flash([...(opts.lead || []), `From the quotation: ${got.join(', ') || 'nothing found'}. Check and edit as needed.`, rep, ...skipped, ...q.warnings], q.warnings.length || !q.attention ? 'warn' : '', 10000);
   } catch (err) {
     flash(err.message, 'bad', 6000);
   } finally {
@@ -1368,7 +1374,7 @@ function freshState() {
   localStorage.removeItem(STORE_KEY);
   state = freshState();
   const handoff = readHandoff(who.id);
-  const handoffLines = handoff ? applyHandoff(handoff) : null;
+  const handoffLines = handoff ? applyHandoff(handoff, new URLSearchParams(location.search).has('quote')) : null;
   fillInputs();
   bindInputs();
   renderPm();
@@ -1379,7 +1385,7 @@ function freshState() {
   dirty = false;
   if (handoffLines) flash(handoffLines, handoff.others && handoff.others.length ? 'warn' : '', 12000);
   const quoteFile = await readQuoteHandoff(who.id);
-  if (quoteFile) await importQuote(quoteFile);
+  if (quoteFile) await importQuote(quoteFile, handoff ? { keepTitle: true, lead: handoffLines } : {});
   else if (quoteFile === undefined) flash('The quotation from the scheduler did not come through. Attach it with Attach quotation PDF.', 'warn', 8000);
 })();
 
