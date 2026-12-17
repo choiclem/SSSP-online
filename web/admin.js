@@ -148,6 +148,60 @@ $('#add-form').addEventListener('submit', async (e) => {
   }
 });
 
+// ---------- scheduler settings: BC job page and public holidays ----------
+const holidaysText = (list) => (list || []).map((h) => [h.date, h.name, h.note].filter(Boolean).join(' | ')).join('\n');
+
+// "2027-04-26 | Anzac Day | note" per line (a date as 26/04/2027 is fine too)
+function parseHolidays(text) {
+  const list = [];
+  const bad = [];
+  text.split('\n').forEach((line, i) => {
+    const t = line.trim();
+    if (!t) return;
+    const parts = t.split('|').map((x) => x.trim());
+    let date = parts[0];
+    const dmy = date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (dmy) date = `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    const m = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const real = m && new Date(+m[1], m[2] - 1, +m[3]).getDate() === +m[3] && +m[2] >= 1 && +m[2] <= 12;
+    if (!real || !parts[1]) return bad.push(i + 1);
+    const h = { date, name: parts[1] };
+    if (parts.length > 2 && parts.slice(2).join(' | ')) h.note = parts.slice(2).join(' | ');
+    list.push(h);
+  });
+  list.sort((a, b) => a.date.localeCompare(b.date));
+  return { list, bad };
+}
+
+async function loadSchedulerSettings() {
+  const s = await db.getSchedulerSettings();
+  const form = $('#sched-form');
+  form.bc.value = s.bcJobBase || '';
+  form.holidays.value = holidaysText(s.holidays);
+}
+
+$('#sched-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  // a whole job card link pasted: keep only the Jobs page part
+  let bc = form.bc.value.trim().replace(/&(bookmark|filter)=.*$/, '');
+  if (bc && !/^https:\/\/[^\s]+$/.test(bc)) return say('The BC job page should be a web address starting with https://', 'bad');
+  const { list, bad } = parseHolidays(form.holidays.value);
+  if (bad.length) return say(`Public holidays: line${bad.length > 1 ? 's' : ''} ${bad.join(', ')} need${bad.length > 1 ? '' : 's'} a date (2027-01-01) and a name, like "2027-01-01 | New Year's Day".`, 'bad');
+  const btn = form.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    await db.saveSchedulerSettings({ bcJobBase: bc, holidays: list });
+    form.bc.value = bc;
+    form.holidays.value = holidaysText(list);
+    say(`Scheduler settings saved: ${list.length} public holiday${list.length === 1 ? '' : 's'}${bc ? ', BC job page set' : ''}.`);
+  } catch (err) {
+    say(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 $('#btn-logout').addEventListener('click', async () => {
   await db.logOut();
   location.href = 'login.html';
@@ -158,5 +212,5 @@ $('#btn-logout').addEventListener('click', async () => {
   if (!me) return location.replace('login.html');
   if (me.role !== 'admin') return location.replace('./');
   $('#me').textContent = me.email;
-  await load();
+  await Promise.all([load(), loadSchedulerSettings()]);
 })().catch((err) => say(err.message, 'bad'));

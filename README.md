@@ -13,6 +13,7 @@ Site Specific Safety Plan을 웹 화면에서 작성하고, 브라우저 인쇄(
   - 로그인 후 왼쪽 위 **Change password**로 직접 변경
 - **관리자 페이지** (관리자만, 왼쪽 위 **Admin**): 비밀번호 재설정 요청, 사용자 목록, 비밀번호 설정, 관리자/일반 전환, 삭제, 사용자 추가, 사람별 **PDFs** 횟수 (Create PDF를 누른 횟수. 이미 만든 Supabase에는 `supabase/pdf-count.sql`을 한 번 실행), 계정별 **PM** 연결 (아래)
 - **PM 계정**: Admin의 Users 표 **PM** 칸에서 로그인 계정을 PM과 연결 (목록에 없으면 **+ New PM…**). 연결된 계정은 새 SSSP가 그 PM 이름으로 시작해서 전화번호와 서명이 자동으로 들어감. 이미 만든 Supabase에는 `supabase/pm-link.sql`을 한 번 실행
+- **스케줄러** (PM 계정만, 위쪽 **Scheduler** 링크): https://choiclem.github.io/Portal/ (저장소 choiclem/Portal). 스케줄은 PM마다 따로 저장되고 본인만 봄 (관리자도 못 봄). 공휴일과 Business Central 링크는 Admin의 **Scheduler settings**에서 바꿈
 - 왼쪽: 입력 메뉴 (Project → Prepared by → Technicians → JSA → Commitment → Emergency)
 - 오른쪽: 실제 페이지 미리보기. 바뀐 페이지만 다시 그리고 주황 테두리로 잠깐 표시
 - **페이지에서 바로 수정**: 글자 위에 마우스를 올리면 주황 박스, 클릭하면 그 자리에서 수정 (Enter 저장, Esc 취소, 여러 줄은 Ctrl+Enter). Yes/No·체크박스·Daily/Weekly/Monthly는 클릭하면 바로 바뀜

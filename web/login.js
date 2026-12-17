@@ -7,6 +7,13 @@ const form = $('#auth-form');
 const msg = $('#auth-msg');
 let mode = 'login';
 
+// Where to go after logging in: this app, or a page on this same site that sent
+// the user here (the scheduler: login.html?next=/Portal/). Nothing else.
+function nextPage() {
+  const next = new URLSearchParams(location.search).get('next') || '';
+  return /^\/(?!\/)[\w\-./]*$/.test(next) && !next.includes('..') ? next : './';
+}
+
 const MODES = {
   login: { lead: 'Log in with your email and password.', button: 'Log in', pw: true },
   signup: { lead: 'Enter your email and a password of at least 6 characters. You can start straight away.', button: 'Sign up', pw: true },
@@ -50,7 +57,7 @@ form.addEventListener('submit', async (e) => {
     }
     if (mode === 'signup') await db.signUp(email, password);
     else await db.logIn(email, password);
-    location.href = './';
+    location.href = nextPage();
   } catch (err) {
     show(err.message || 'Something went wrong.');
   } finally {
@@ -59,5 +66,5 @@ form.addEventListener('submit', async (e) => {
 });
 
 // already logged in: go straight to the app
-db.me().then((who) => who && (location.href = './')).catch(() => {});
+db.me().then((who) => who && (location.href = nextPage())).catch(() => {});
 setMode('login');

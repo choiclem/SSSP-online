@@ -37,6 +37,21 @@
   </section>
 
   <section class="admin-card">
+    <h2>Scheduler settings</h2>
+    <form class="sched-set" id="sched-form">
+      <label>Business Central job page
+        <input name="bc" type="url" placeholder="https://businesscentral.dynamics.com/…/Production/?company=…&amp;page=88" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="hint">A project with a PRO number links to its job card in BC. Paste the BC Jobs page address, up to and including <b>&amp;page=88</b>. It holds the company's tenant ID, so it is kept here and not in the public code.</p>
+      <label>Public holidays
+        <textarea name="holidays" rows="14" spellcheck="false" placeholder="2027-01-01 | New Year's Day"></textarea>
+      </label>
+      <p class="hint">One per line: <b>date | name | note</b> (the note is optional and shows when hovering over the day). Example: <code>2027-04-26 | Anzac Day | observed — falls on Sun 25 Apr</code>. For a Mondayised holiday, use the day off.</p>
+      <div><button class="btn primary" type="submit">Save scheduler settings</button></div>
+    </form>
+  </section>
+
+  <section class="admin-card">
     <h2>Add a user</h2>
     <form class="add-user" id="add-form">
       <label>Email <input name="id" type="email" placeholder="name@company.co.nz" autocomplete="off"></label>

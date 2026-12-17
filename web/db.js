@@ -348,6 +348,21 @@ export async function setUserRole(id, role) {
   if (!done.length) throw new Error('You are not allowed to change roles.');
 }
 // The PMs to pick from on the Admin page (no signatures: just names).
+// Scheduler settings (public holidays, Business Central job page), kept in the
+// settings row under "scheduler". The scheduler (Portal) reads them; only the
+// admin can change them.
+export async function getSchedulerSettings() {
+  const row = check(await sb.from('settings').select('data').eq('id', 1).maybeSingle(), 'read the settings');
+  return (row && row.data && row.data.scheduler) || {};
+}
+export async function saveSchedulerSettings(patch) {
+  const row = check(await sb.from('settings').select('data').eq('id', 1).maybeSingle(), 'read the settings');
+  if (!row) throw new Error('The settings are missing in Supabase.');
+  const data = { ...row.data, scheduler: { ...(row.data.scheduler || {}), ...patch } };
+  const done = check(await sb.from('settings').update({ data, updated_at: new Date().toISOString() }).eq('id', 1).select('id'), 'change the settings');
+  if (!done.length) throw new Error('You are not allowed to change the settings.');
+}
+
 export async function listManagers() {
   const rows = check(await sb.from('managers').select('id,data').is('deleted_at', null), 'read the PMs');
   return rows.map((r) => ({ id: r.id, name: (r.data && r.data.name) || r.id })).sort((a, b) => a.name.localeCompare(b.name));
