@@ -702,6 +702,49 @@ function flash(text, cls = '', ms = 3000) {
   flashTimer = setTimeout(updateMessages, ms);
 }
 
+// ---------- opened from the scheduler ----------
+// Create SSSP in the scheduler (Portal, same site) with a project dropped on it
+// leaves that project's details in this browser under portal-handoff:<key> and
+// opens this page with ?from=<key>. What the scheduler keeps on the project goes
+// back through the portal-inbox list: the quotation details (for its VOs) and
+// the day the SSSP PDF was made.
+const HANDOFF_PREFIX = 'portal-handoff:';
+const INBOX_KEY = 'portal-inbox';
+let fromJob = null; // { jobId, userId } while this SSSP is for a scheduler project
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+function readHandoff(userId) {
+  const key = new URLSearchParams(location.search).get('from');
+  if (!key) return null;
+  let h = null;
+  try {
+    h = JSON.parse(localStorage.getItem(HANDOFF_PREFIX + key));
+  } catch {}
+  return h && h.kind === 'sssp' && h.userId === userId ? h : null;
+}
+// fill the new SSSP in; returns the lines to show once the page is up
+function applyHandoff(h) {
+  fromJob = { jobId: h.jobId, userId: h.userId };
+  state.project.title = [h.num, h.name].filter(Boolean).join(' ∙ ');
+  if (h.date) state.project.date = h.date;
+  const ids = (h.techs || []).filter((id) => data.technicians.some((t) => t.id === id));
+  if (ids.length) state.technicianIds = ids;
+  document.title = `SSSP · ${h.name}`;
+  const lines = [`For the scheduler project ${state.project.title}: project${h.date ? ', date (its first day on the calendar)' : ''}${ids.length ? `, ${ids.length} technician${ids.length > 1 ? 's' : ''}` : ''} filled in. Attach the quotation PDF for the rest.`];
+  if (h.others && h.others.length) lines.push(`Not in the SSSP technician list, so not ticked: ${h.others.join(', ')}.`);
+  return lines;
+}
+function tellScheduler(msg) {
+  if (!fromJob) return;
+  try {
+    const box = JSON.parse(localStorage.getItem(INBOX_KEY) || '[]');
+    box.push({ ...msg, jobId: fromJob.jobId, userId: fromJob.userId, at: Date.now() });
+    localStorage.setItem(INBOX_KEY, JSON.stringify(box.slice(-50)));
+  } catch {}
+}
+
 // ---------- quotation import ----------
 // The PDF is read here in the browser (nothing is uploaded): client, project, workplace, the
 // "Attention" contact and the Scope of Work lines; they go into the form,
@@ -737,6 +780,7 @@ async function importQuote(file) {
     Object.assign(p, { client: next.client, title: next.title, area: next.area, scope: next.scope });
     state.contractorRep = next.rep;
     save();
+    tellScheduler({ type: 'quote', quote: { client: q.client || '', attention: q.attention || '', area: q.area || '' } });
     fillInputs();
     updateMessages();
     schedulePreview(0);
@@ -1185,6 +1229,7 @@ $('#btn-create').addEventListener('click', async (e) => {
     document.title = fdoc.title = name; // the suggested file name
     flash(`In the print window choose "Save as PDF" as the printer, then Save (${name}.pdf).`, '', 8000);
     db.countPdf();
+    tellScheduler({ type: 'sssp', date: todayIso() });
     frame.contentWindow.focus();
     frame.contentWindow.print();
     document.title = title;
@@ -1200,6 +1245,11 @@ $('#btn-reset').addEventListener('click', () => {
   if (dirty && !confirm('Clear the form and start a new SSSP?\n\nWhat you entered and have not downloaded as a PDF will be lost.')) return;
   state = freshState();
   dirty = false;
+  if (fromJob) {
+    fromJob = null;
+    history.replaceState(null, '', location.pathname);
+    document.title = 'SSSP Generator';
+  }
   fillInputs();
   renderPm();
   renderTechs();
@@ -1263,6 +1313,8 @@ function freshState() {
   // always a new SSSP (also drop the form older versions kept in the browser)
   localStorage.removeItem(STORE_KEY);
   state = freshState();
+  const handoff = readHandoff(who.id);
+  const handoffLines = handoff ? applyHandoff(handoff) : null;
   fillInputs();
   bindInputs();
   renderPm();
@@ -1271,6 +1323,7 @@ function freshState() {
   updateMessages();
   refreshPreview();
   dirty = false;
+  if (handoffLines) flash(handoffLines, handoff.others && handoff.others.length ? 'warn' : '', 12000);
 })();
 
 // ---------- account ----------
